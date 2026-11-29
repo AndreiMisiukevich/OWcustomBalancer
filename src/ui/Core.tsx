@@ -1,3 +1,4 @@
+import { matchesIn24h, msg, teamLabel } from "./i18n";
 import { AnimatePresence, motion } from "motion/react";
 import * as A from "../logic/actions";
 import { calc_team_sr, get_team_size } from "../logic/common";
@@ -17,6 +18,15 @@ export function Toggle({ checked, onChange, label, id }: { checked: boolean; onC
   );
 }
 
+function moveVs(event: React.PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== "mouse") return;
+  const badge = event.currentTarget;
+  const x = Math.round((event.nativeEvent.offsetX / badge.clientWidth - 0.5) * 6);
+  const y = Math.round((event.nativeEvent.offsetY / badge.clientHeight - 0.5) * 6);
+  badge.style.setProperty("--vs-x", x + "px");
+  badge.style.setProperty("--vs-y", y + "px");
+}
+
 export function Core() {
   const sr1 = calc_team_sr(S.team1, S.team1_slots);
   const sr2 = calc_team_sr(S.team2, S.team2_slots);
@@ -29,24 +39,19 @@ export function Core() {
   const complete = size > 0 && count(S.team1, S.team1_slots) >= size && count(S.team2, S.team2_slots) >= size;
   const gap = Math.abs(delta);
   const recent = recent_matches().length;
-  const quality = !complete ? { text: "Teams not full", color: "text-muted" } : gap <= 50 ? { text: "Even", color: "text-ok" } : gap <= 150 ? { text: "Close", color: "text-brand-2" } : { text: "Uneven", color: "text-danger" };
+  const quality = !complete ? { text: msg("Teams not full"), color: "text-muted" } : gap <= 50 ? { text: msg("Even"), color: "text-ok" } : gap <= 150 ? { text: msg("Nearly even"), color: "text-brand-2" } : { text: msg("Uneven"), color: "text-danger" };
 
   return (
     <div className="flex flex-col items-center gap-5 py-2">
-      <motion.div
-        key={ui.balancePulse}
-        initial={{ scale: ui.balancePulse ? 1.35 : 1, opacity: ui.balancePulse ? 0.4 : 1 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 14 }}
-        className="relative hidden place-items-center lg:grid"
-      >
+      <div className="vs-emblem relative hidden place-items-center lg:grid" onPointerMove={moveVs}>
         <svg width="120" height="120" viewBox="0 0 120 120" className="absolute" aria-hidden="true">
-          <g>
-            <circle cx="60" cy="60" r="54" fill="none" stroke="url(#vsg)" strokeWidth="2" strokeDasharray="40 14 6 14" />
-          </g>
-          <g>
-            <circle cx="60" cy="60" r="44" fill="none" stroke="rgb(150 180 255 / .25)" strokeWidth="1" strokeDasharray="3 7" />
-          </g>
+          <circle
+            key={ui.balancePulse}
+            className={ui.balanceStamp ? "vs-ring-settle" : undefined}
+            cx="60" cy="60" r="54"
+            fill="none" stroke="url(#vsg)" strokeWidth="2" strokeDasharray="40 14 6 14"
+          />
+          <circle cx="60" cy="60" r="44" fill="none" stroke="rgb(150 180 255 / .25)" strokeWidth="1" strokeDasharray="3 7" />
           <defs>
             <linearGradient id="vsg" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#2bb8ff" />
@@ -55,7 +60,7 @@ export function Core() {
           </defs>
         </svg>
         <span className="vs-mark relative px-6 py-7">VS</span>
-      </motion.div>
+      </div>
 
       <div className="relative w-full">
         <AnimatePresence>
@@ -68,12 +73,12 @@ export function Core() {
               exit={{ opacity: 0, y: -6, x: "-50%", transition: { duration: 0.3 } }}
               transition={{ type: "spring", stiffness: 420, damping: 16 }}
             >
-              Balanced
+              {msg("Balanced")}
             </motion.div>
           )}
         </AnimatePresence>
         <div className="mb-1.5 flex items-baseline justify-between">
-          <span className="hud-label">SR gap</span>
+          <span className="hud-label">{msg("SR gap")}</span>
           <AnimatedNumber value={gap} className="font-display text-[24px] font-extrabold leading-none text-text" />
         </div>
         <div className="delta-track">
@@ -84,10 +89,10 @@ export function Core() {
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
           <span className="flex min-w-0 items-center gap-1 text-t1">
             <span className="h-2 w-2 shrink-0 bg-t1 [clip-path:polygon(0_50%,100%_0,100%_100%)]" />
-            <span className="truncate">{S.team_names[0] || "Team 1"}</span>
+            <span className="truncate">{teamLabel(1)}</span>
           </span>
           <span className="flex min-w-0 items-center gap-1 text-t2">
-            <span className="truncate">{S.team_names[1] || "Team 2"}</span>
+            <span className="truncate">{teamLabel(2)}</span>
             <span className="h-2 w-2 shrink-0 bg-t2 [clip-path:polygon(0_0,100%_50%,0_100%)]" />
           </span>
         </div>
@@ -97,33 +102,33 @@ export function Core() {
       <label className="flex w-full cursor-pointer items-center justify-between gap-3 border-y border-line py-3" htmlFor="role_lock_switch">
         <span className="flex items-center gap-2">
           <IconLock size={16} className="text-brand" />
-          <span className="font-display text-[15px] font-bold uppercase tracking-[0.1em]">Role lock</span>
+          <span className="font-display text-[15px] font-bold uppercase tracking-[0.1em]">{msg("Role lock")}</span>
         </span>
-        <Toggle id="role_lock_switch" checked={S.role_lock_enabled} label="Role lock" onChange={(v) => runAndRender(() => A.role_lock_changed(v))} />
+        <Toggle id="role_lock_switch" checked={S.role_lock_enabled} label={msg("Role lock")} onChange={(v) => runAndRender(() => A.role_lock_changed(v))} />
       </label>
 
-      <Tip label="Find the most even split. Click again for another variant." side="bottom">
+      <Tip label={msg("Find the most even split. Click again for another variant.")} side="bottom">
         <button className="balance-btn" onClick={balanceTeams} disabled={running}>
           <span className="relative flex items-center justify-center gap-2">
-            <IconScale size={22} /> Balance
+            <IconScale size={22} /> {msg("Balance")}
           </span>
         </button>
       </Tip>
 
       {S.role_lock_enabled && (
         <div className="w-full">
-          <Tip label="After a match, remember who played an off-role so the balancer rotates them" side="bottom">
-            <button className="btn btn-ghost w-full border-line !border" onClick={recordMatch} disabled={!complete}>
-              <IconCheck size={15} /> Record match
+          <Tip label={msg("After a match, remember who played an off-role so the balancer rotates them")} side="bottom">
+            <button className="btn record-match w-full" onClick={recordMatch} disabled={!complete}>
+              <IconCheck size={18} /> {msg("Record match")}
             </button>
           </Tip>
           <div className="mt-1 flex items-center justify-center gap-2 text-[12px] text-muted">
             <span>
-              {recent} {recent == 1 ? "match" : "matches"} in 24 h
+              {matchesIn24h(recent)}
             </span>
             {ui.lastRecordAt > 0 && recent > 0 && (
               <button className="underline decoration-dotted underline-offset-2 hover:text-text" onClick={undoRecordedMatch}>
-                Undo
+                {msg("Undo")}
               </button>
             )}
           </div>
@@ -131,14 +136,14 @@ export function Core() {
       )}
 
       <div className="grid w-full grid-cols-2 gap-2">
-        <Tip label="Fill empty slots with random players from the lobby (checked-in only, if anyone is checked in)" side="bottom">
+        <Tip label={msg("Fill empty slots with random players from the lobby (checked-in only, if anyone is checked in)")} side="bottom">
           <button className="btn !px-2" onClick={() => runAndRender(() => A.fill_teams())}>
-            <IconShuffle size={15} /> Fill
+            <IconShuffle size={15} /> {msg("Fill")}
           </button>
         </Tip>
-        <Tip label="Export teams as text, a table or an image" side="bottom">
+        <Tip label={msg("Export teams as text, a table or an image")} side="bottom">
           <button className="btn !px-2" onClick={() => openDialog({ kind: "exportTeams" })}>
-            <IconDownload size={15} /> Export
+            <IconDownload size={15} /> {msg("Export")}
           </button>
         </Tip>
       </div>

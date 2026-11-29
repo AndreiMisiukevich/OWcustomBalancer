@@ -1,8 +1,9 @@
+import { currentLanguage, displayDate, errorLabel, matchesIn24h, msg, roleLabel, saveLanguage, tierLabel, type Language } from "./i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as A from "../logic/actions";
-import { format_player_id, get_default_settings, print_date, round_to } from "../logic/common";
-import { class_names, class_titles, ow_ranks, rank_division, rank_tier, sr_from_rank, SR_MAX } from "../logic/defines";
+import { format_player_id, get_default_settings, round_to } from "../logic/common";
+import { class_names, ow_ranks, rank_division, rank_tier, sr_from_rank, SR_MAX } from "../logic/defines";
 import { heroName, heroRole } from "./HoverCard";
 import { export_lobby, export_teams } from "../logic/importExport";
 import { S } from "../logic/state";
@@ -18,8 +19,8 @@ import { closeDialog, highlight, rerender, toast, ui } from "./store";
 
 function copyText(text: string) {
   navigator.clipboard?.writeText(text).then(
-    () => toast("Copied to clipboard", "ok", 1800),
-    () => toast("Copy failed — select the text and press Ctrl+C", "warn"),
+    () => toast(msg("Copied to clipboard"), "ok", 1800),
+    () => toast(msg("Copy failed — select the text and press Ctrl+C"), "warn"),
   );
 }
 
@@ -31,52 +32,51 @@ function ImportDialog() {
     const r = A.import_players(format, text);
     if (!r) return;
     if (!r.ok) {
-      setError(r.error);
+      setError(errorLabel(r.error));
       return;
     }
     closeDialog();
     if (r.added.length) {
       highlight(r.added.map((p) => p.id));
-      toast(`Imported ${r.added.length} player${r.added.length == 1 ? "" : "s"}`, "ok");
+      toast(msg("Players imported: {count}", { count: r.added.length }), "ok");
     } else {
-      toast("No new players (all already in the list)", "info");
+      toast(msg("No new players (all already in the list)"), "info");
     }
   };
   return (
     <Modal
-      title="Import players"
+      title={msg("Import players")}
       onClose={closeDialog}
       width={640}
       footer={
         <>
           <button className="btn btn-ghost" onClick={closeDialog}>
-            Cancel
+            {msg("Cancel")}
           </button>
           <button className="btn btn-primary" onClick={submit}>
-            Import
+            {msg("Import")}
           </button>
         </>
       }
     >
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Seg
-          label="Import format"
+          label={msg("Import format")}
           value={format}
           onChange={(v) => {
             setFormat(v);
             setError("");
           }}
           options={[
-            ["text", "BattleTag list"],
-            ["json", "JSON (full info)"],
+            ["text", msg("BattleTag list")],
+            ["json", msg("JSON (full info)")],
           ]}
         />
       </div>
-      <textarea className="field" rows={12} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={format == "text" ? "Player#1234\nOther#5678 2450 3100 1800 dps" : '{ "format_version": 5, "players": [...] }'} aria-label="Import data" />
+      <textarea className="field" rows={12} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={format == "text" ? "Player#1234\nOther#5678 2450 3100 1800 dps" : '{ "format_version": 5, "players": [...] }'} aria-label={msg("Import data")} />
       {format == "text" && (
         <p className="mt-2 text-[13px] text-muted">
-          One player per line: <code className="text-text">BattleTag [tank SR, damage SR, support SR, main role]</code>. Fields can be separated by space, tab or <code>. , ; |</code>. SR and role are optional;
-          players without SR are looked up via the stats API.
+          {msg("One player per line:")} <code className="text-text">{msg("BattleTag [tank SR, damage SR, support SR, main role]")}</code>{msg(". Fields can be separated by space, tab or")} <code>. , ; |</code>{msg(". SR and role are optional; players without SR are looked up via the stats API.")}
         </p>
       )}
       {error && <p className="mt-2 text-[14px] text-danger">{error}</p>}
@@ -94,24 +94,24 @@ function ExportLobbyDialog() {
   }, [text]);
   return (
     <Modal
-      title="Export players"
-      subtitle={`${S.lobby.length} players in lobby`}
+      title={msg("Export players")}
+      subtitle={msg("Players in lobby: {count}", { count: S.lobby.length })}
       onClose={closeDialog}
       width={680}
       footer={
         <>
           <button className="btn" onClick={() => copyText(text)}>
-            <IconCopy size={15} /> Copy
+            <IconCopy size={15} /> {msg("Copy")}
           </button>
           <button className="btn btn-primary" onClick={closeDialog}>
-            Done
+            {msg("Done")}
           </button>
         </>
       }
     >
       <div className="mb-3">
         <Seg
-          label="Export format"
+          label={msg("Export format")}
           value={format}
           onChange={setFormat}
           options={[
@@ -121,7 +121,7 @@ function ExportLobbyDialog() {
           ]}
         />
       </div>
-      <textarea ref={ref} className="field" rows={14} value={text} readOnly aria-label="Exported data" />
+      <textarea ref={ref} className="field" rows={14} value={text} readOnly aria-label={msg("Exported data")} />
     </Modal>
   );
 }
@@ -154,7 +154,7 @@ async function renderTableImage(html: string): Promise<Blob | null> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
-    img.onerror = () => reject(new Error("render failed"));
+    img.onerror = () => reject(new Error(msg("render failed")));
     img.src = "data:image/svg+xml," + encodeURIComponent(data);
   });
   ctx.drawImage(img, 0, 0);
@@ -201,7 +201,7 @@ function ExportTeamsDialog() {
           "text/plain": new Blob([htmlRef.current?.innerText ?? ""], { type: "text/plain" }),
         }),
       ]);
-      toast("Table copied — paste into Excel or Google Sheets", "ok");
+      toast(msg("Table copied — paste into Excel or Google Sheets"), "ok");
     } catch {
       const range = document.createRange();
       if (htmlRef.current) {
@@ -210,65 +210,65 @@ function ExportTeamsDialog() {
         sel?.removeAllRanges();
         sel?.addRange(range);
         document.execCommand("copy");
-        toast("Table copied", "ok");
+        toast(msg("Table copied"), "ok");
       }
     }
   };
 
   return (
     <Modal
-      title="Export teams"
+      title={msg("Export teams")}
       onClose={closeDialog}
       width={760}
       footer={
         <>
           {format == "text-list" && (
             <button className="btn" onClick={() => copyText(out)}>
-              <IconCopy size={15} /> Copy text
+              <IconCopy size={15} /> {msg("Copy text")}
             </button>
           )}
           {format == "html-table" && (
             <button className="btn" onClick={copyTable}>
-              <IconCopy size={15} /> Copy table
+              <IconCopy size={15} /> {msg("Copy table")}
             </button>
           )}
           {format == "image" && imgUrl && (
             <a className="btn" href={imgUrl} download="teams.png">
-              <IconDownload size={15} /> Download PNG
+              <IconDownload size={15} /> {msg("Download PNG")}
             </a>
           )}
           <button className="btn btn-primary" onClick={closeDialog}>
-            Done
+            {msg("Done")}
           </button>
         </>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <Seg
-          label="Format"
+          label={msg("Format")}
           value={format}
           onChange={setFormat}
           options={[
-            ["text-list", "Text"],
-            ["html-table", "Table"],
-            ["image", "Image"],
+            ["text-list", msg("Text")],
+            ["html-table", msg("Table")],
+            ["image", msg("Image")],
           ]}
         />
         <label className="flex items-center gap-2 text-[14px]">
-          <Toggle checked={sr} onChange={setSr} label="Include SR" /> SR / rank
+          <Toggle checked={sr} onChange={setSr} label={msg("Include SR")} /> {msg("SR / rank")}
         </label>
         <label className="flex items-center gap-2 text-[14px]">
-          <Toggle checked={classes} onChange={setClasses} label="Include roles" /> Roles
+          <Toggle checked={classes} onChange={setClasses} label={msg("Include roles")} /> {msg("Roles")}
         </label>
       </div>
-      {format == "text-list" && <textarea ref={textRef} className="field" rows={14} value={out} readOnly aria-label="Teams as text" />}
+      {format == "text-list" && <textarea ref={textRef} className="field" rows={14} value={out} readOnly aria-label={msg("Teams as text")} />}
       {format == "html-table" && <div ref={htmlRef} className="export-html" dangerouslySetInnerHTML={{ __html: out }} />}
       {format == "image" && (
         <div className="export-html grid min-h-[120px] place-items-center">
-          {imgUrl ? <img src={imgUrl} alt="Team compositions" /> : <span className="text-[13px] text-gray-500">Rendering…</span>}
+          {imgUrl ? <img src={imgUrl} alt={msg("Team compositions")} /> : <span className="text-[13px] text-gray-500">{msg("Rendering…")}</span>}
         </div>
       )}
-      {format == "image" && <p className="mt-2 text-[12px] text-faint">Right-click the image to copy it, or download the PNG.</p>}
+      {format == "image" && <p className="mt-2 text-[12px] text-faint">{msg("Right-click the image to copy it, or download the PNG.")}</p>}
     </Modal>
   );
 }
@@ -288,12 +288,12 @@ function RankPicker({ sr, onChange }: { sr: number; onChange: (sr: number) => vo
       <select
         className="field !h-8 !w-[120px] !px-2 !text-[13px]"
         value={tier.key}
-        aria-label="Rank"
+        aria-label={msg("Rank")}
         onChange={(e) => onChange(e.target.value == "unranked" ? 0 : sr_from_rank(e.target.value, division))}
       >
         {ow_ranks.map((t) => (
           <option key={t.key} value={t.key}>
-            {t.title}
+            {tierLabel(t.title)}
           </option>
         ))}
       </select>
@@ -301,7 +301,7 @@ function RankPicker({ sr, onChange }: { sr: number; onChange: (sr: number) => vo
         className="field !h-8 !w-[52px] !px-2 !text-[13px]"
         value={tier.key == "unranked" ? "" : division}
         disabled={tier.key == "unranked"}
-        aria-label="Division"
+        aria-label={msg("Division")}
         onChange={(e) => onChange(sr_from_rank(tier.key, Number(e.target.value)))}
       >
         {tier.key == "unranked" && <option value="">–</option>}
@@ -353,8 +353,8 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
           {player.private_profile && (
-            <span className="chip !h-5 text-muted" title="Private profile">
-              <IconLock size={12} /> Private
+            <span className="chip !h-5 text-muted" title={msg("Private profile")}>
+              <IconLock size={12} /> {msg("Private")}
             </span>
           )}
           <a href={careerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-t1 hover:underline">
@@ -367,10 +367,10 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
       footer={
         <>
           <button className="btn btn-ghost" onClick={closeDialog}>
-            Cancel
+            {msg("Cancel")}
           </button>
           <button className="btn btn-primary" onClick={ok}>
-            Save
+            {msg("Save")}
           </button>
         </>
       }
@@ -379,41 +379,40 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
         <Field
           label={
             <span className="flex items-center gap-2">
-              Name
-              {player.ne === true && (
-                <button className="chip !h-5 !text-[11px] text-brand-2" title="Name was edited manually and won't be overwritten by stats. Click to allow updates." onClick={() => clearMark("ne")}>
-                  <IconEdit size={11} /> edited <IconX size={11} />
+              {msg("Name")}{player.ne === true && (
+                <button className="chip !h-5 !text-[11px] text-brand-2" title={msg("Name was edited manually and won't be overwritten by stats. Click to allow updates.")} onClick={() => clearMark("ne")}>
+                  <IconEdit size={11} /> {msg("edited")} <IconX size={11} />
                 </button>
               )}
             </span>
           }
         >
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} aria-label="Display name" />
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} aria-label={msg("Display name")} />
         </Field>
-        <Field label="Pinned">
-          <div className="flex h-[38px] items-center" title="Pinned players stay in their team when the team is cleared">
-            <Toggle checked={pinned} onChange={setPinned} label="Pinned" />
+        <Field label={msg("Pinned")}>
+          <div className="flex h-[38px] items-center" title={msg("Pinned players stay in their team when the team is cleared")}>
+            <Toggle checked={pinned} onChange={setPinned} label={msg("Pinned")} />
           </div>
         </Field>
-        <Field label="Checked in">
+        <Field label={msg("Checked in")}>
           <div className="flex h-[38px] items-center">
-            <Toggle checked={checkin} onChange={setCheckin} label="Checked in" />
+            <Toggle checked={checkin} onChange={setCheckin} label={msg("Checked in")} />
           </div>
         </Field>
       </div>
 
       <div className="mt-5 flex items-center gap-2">
-        <span className="hud-label">Roles &amp; ranks</span>
-        <span className="text-[12px] text-faint">top row = main role · unchecked roles are ignored by the balancer</span>
+        <span className="hud-label">{msg("Roles & ranks")}</span>
+        <span className="text-[12px] text-faint">{msg("top row = main role · unchecked roles are ignored by the balancer")}</span>
         <span className="ml-auto flex gap-1.5">
           {player.se === true && (
-            <button className="chip !h-5 !text-[11px] text-brand-2" title="SR was edited manually. Click to allow stats updates." onClick={() => clearMark("se")}>
-              SR edited <IconX size={11} />
+            <button className="chip !h-5 !text-[11px] text-brand-2" title={msg("SR was edited manually. Click to allow stats updates.")} onClick={() => clearMark("se")}>
+              {msg("SR edited")} <IconX size={11} />
             </button>
           )}
           {player.ce === true && (
-            <button className="chip !h-5 !text-[11px] text-brand-2" title="Roles were edited manually. Click to allow stats updates." onClick={() => clearMark("ce")}>
-              Roles edited <IconX size={11} />
+            <button className="chip !h-5 !text-[11px] text-brand-2" title={msg("Roles were edited manually. Click to allow stats updates.")} onClick={() => clearMark("ce")}>
+              {msg("Roles edited")} <IconX size={11} />
             </button>
           )}
         </span>
@@ -431,12 +430,12 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
                 type="checkbox"
                 className="h-4 w-4 accent-[#ff9a1f]"
                 checked={row.enabled}
-                aria-label={`Use ${class_titles[row.class_name as keyof typeof class_titles]} role`}
+                aria-label={msg("Use {role} role", { role: roleLabel(row.class_name) })}
                 onChange={(e) => setRows(rows.map((r, k) => (k == i ? { ...r, enabled: e.target.checked } : r)))}
               />
               <span className="flex w-[104px] items-center gap-2">
                 <RoleIcon role={row.class_name} size={20} />
-                <span className="font-display text-[16px] font-bold uppercase">{class_titles[row.class_name as keyof typeof class_titles]}</span>
+                <span className="font-display text-[16px] font-bold uppercase">{roleLabel(row.class_name)}</span>
               </span>
               <RankPicker sr={Number(row.sr) || 0} onChange={(v) => setRows(rows.map((r, k) => (k == i ? { ...r, sr: v } : r)))} />
               <input
@@ -445,15 +444,15 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
                 min={0}
                 max={SR_MAX - 1}
                 value={row.sr}
-                aria-label={`${row.class_name} SR`}
+                aria-label={`${roleLabel(row.class_name)} SR`}
                 onChange={(e) => setRows(rows.map((r, k) => (k == i ? { ...r, sr: clampSr(e.target.value) } : r)))}
               />
-              <span className="w-[70px] text-[12px] text-faint">{player.playtime_by_class[row.class_name] ?? 0} hrs</span>
+              <span className="w-[70px] text-[12px] text-faint">{player.playtime_by_class[row.class_name] ?? 0} {msg("hrs")}</span>
               <span className="ml-auto flex">
-                <button className="icon-btn !h-7 !w-7" aria-label="Move role up" onClick={() => move(i, -1)} disabled={i == 0}>
+                <button className="icon-btn !h-7 !w-7" aria-label={msg("Move role up")} onClick={() => move(i, -1)} disabled={i == 0}>
                   <IconArrowUp size={14} />
                 </button>
-                <button className="icon-btn !h-7 !w-7" aria-label="Move role down" onClick={() => move(i, 1)} disabled={i == rows.length - 1}>
+                <button className="icon-btn !h-7 !w-7" aria-label={msg("Move role down")} onClick={() => move(i, 1)} disabled={i == rows.length - 1}>
                   <IconArrowDown size={14} />
                 </button>
               </span>
@@ -464,13 +463,13 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
 
       {player.top_heroes.length > 0 && (
         <div className="mt-5">
-          <div className="hud-label mb-2">Top heroes</div>
+          <div className="hud-label mb-2">{msg("Top heroes")}</div>
           <div className="flex flex-wrap gap-2">
             {player.top_heroes.map((h) => (
               <span key={h.hero} className="chip !h-7 !text-[14px]">
                 {heroRole(h.hero) && <RoleIcon role={heroRole(h.hero)} size={14} />}
                 {heroName(h.hero)}
-                <span className="text-faint">{h.playtime} h</span>
+                <span className="text-faint">{h.playtime} {msg("h")}</span>
               </span>
             ))}
           </div>
@@ -479,59 +478,67 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
 
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <div className="text-[13px] text-muted">
-          Stats updated: <span className="text-text">{print_date(player.last_updated)}</span>
-          {player.level ? <span className="ml-3">Level {player.level}</span> : null}
+          {msg("Stats updated:")} <span className="text-text">{displayDate(player.last_updated)}</span>
+          {player.level ? <span className="ml-3">{msg("Level")} {player.level}</span> : null}
         </div>
         <button className="btn btn-sm ml-auto" onClick={() => updatePlayerNow(player)} disabled={ui.stats.editorLoading}>
-          <IconRefresh size={13} className={ui.stats.editorLoading ? "animate-spin" : ""} /> {ui.stats.editorLoading ? "Updating…" : "Update stats"}
+          <IconRefresh size={13} className={ui.stats.editorLoading ? "animate-spin" : ""} /> {ui.stats.editorLoading ? msg("Updating…") : msg("Update stats")}
         </button>
       </div>
-      {ui.stats.editorResult && <p className="mt-2 text-[13px] text-danger">{ui.stats.editorResult}</p>}
+      {ui.stats.editorMessages.length > 0 && (
+        <p className="mt-2 whitespace-pre-line text-[13px] text-danger">{ui.stats.editorMessages.map(errorLabel).join("\n")}</p>
+      )}
     </Modal>
   );
 }
 
 function SettingsDialog() {
+  const [language, setLanguage] = useState<Language>(currentLanguage);
   const [form, setForm] = useState<SettingsShape>(() => JSON.parse(JSON.stringify(S.Settings)));
   const set = <K extends keyof SettingsShape>(k: K, v: SettingsShape[K]) => setForm((f) => ({ ...f, [k]: v }));
   const teamSize = Object.values(form.slots_count).reduce((a, b) => a + Number(b), 0);
   const [offroleMatches, setOffroleMatches] = useState(() => recent_matches().length);
   const problems: string[] = [];
-  if (class_names.some((c) => !Number.isInteger(Number(form.slots_count[c])) || form.slots_count[c] < 0 || form.slots_count[c] > 12)) problems.push("Role slots must be whole numbers from 0 to 12.");
-  if (teamSize < 1) problems.push("A team needs at least one slot.");
-  if (form.adjust_sr && (["tank", "dps", "support"] as const).some((c) => !(form[`adjust_${c}`] >= 0 && form[`adjust_${c}`] <= 999))) problems.push("Role weights must be between 0% and 999%.");
-  if (!(form.update_picked_maxage >= 0)) problems.push("Stats age must be 0 days or more.");
+  if (class_names.some((c) => !Number.isInteger(Number(form.slots_count[c])) || form.slots_count[c] < 0 || form.slots_count[c] > 12)) problems.push(msg("Role slots must be whole numbers from 0 to 12."));
+  if (teamSize < 1) problems.push(msg("A team needs at least one slot."));
+  if (form.adjust_sr && (["tank", "dps", "support"] as const).some((c) => !(form[`adjust_${c}`] >= 0 && form[`adjust_${c}`] <= 999))) problems.push(msg("Role weights must be between 0% and 999%."));
+  if (!(form.update_picked_maxage >= 0)) problems.push(msg("Stats age must be 0 days or more."));
   const apply = () => {
     if (problems.length) return;
-    A.apply_settings(form);
+    if (JSON.stringify(form) !== JSON.stringify(S.Settings)) A.apply_settings(form);
+    if (language !== currentLanguage()) saveLanguage(language);
     closeDialog();
   };
   return (
     <Modal
-      title="Settings"
+      title={msg("Settings")}
       onClose={closeDialog}
       width={820}
       footer={
         <>
-          <button className="btn btn-ghost mr-auto" onClick={() => setForm(get_default_settings())}>
-            Restore defaults
+          <button className="btn btn-ghost mr-auto" onClick={() => { setForm(get_default_settings()); setLanguage("en"); }}>
+            {msg("Restore defaults")}
           </button>
           <button className="btn btn-ghost" onClick={closeDialog}>
-            Cancel
+            {msg("Cancel")}
           </button>
           {problems.length > 0 && <span className="mr-auto text-[13px] text-danger">{problems[0]}</span>}
           <button className="btn btn-primary" onClick={apply} disabled={problems.length > 0}>
-            Apply
+            {msg("Apply")}
           </button>
         </>
       }
     >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+        <span className="hud-label">Language / Язык</span>
+        <Seg label="Language / Язык" value={language} onChange={setLanguage} options={[["en", "English"], ["ru", "Русский"]]} />
+      </div>
       <div className="grid gap-6 md:grid-cols-2">
         <section className="flex flex-col gap-4">
-          <div className="hud-label !text-brand">Teams</div>
+          <div className="hud-label !text-brand">{msg("Teams")}</div>
           <div>
             <div className="mb-2 flex items-baseline justify-between">
-              <span className="hud-label">Role slots per team</span>
+              <span className="hud-label">{msg("Role slots per team")}</span>
               <span className="text-[13px] text-muted">
                 {teamSize}v{teamSize}
               </span>
@@ -546,7 +553,7 @@ function SettingsDialog() {
                     min={0}
                     max={12}
                     value={form.slots_count[c]}
-                    aria-label={`${class_titles[c]} slots`}
+                    aria-label={msg("{role} slots", { role: roleLabel(c) })}
                     onChange={(e) => set("slots_count", { ...form.slots_count, [c]: Number(e.target.value) })}
                   />
                 </label>
@@ -561,21 +568,21 @@ function SettingsDialog() {
               </button>
             </div>
           </div>
-          <Field label="Balancer algorithm">
+          <Field label={msg("Balancer algorithm")}>
             <select className="field" value={form.balancer_alg} onChange={(e) => set("balancer_alg", e.target.value)}>
-              <option value="rolelockfallback">Role lock, fall back to no-roles</option>
-              <option value="rolelock">Role lock only</option>
-              <option value="classic">No role lock (classic)</option>
+              <option value="rolelockfallback">{msg("Role lock, fall back to no-roles")}</option>
+              <option value="rolelock">{msg("Role lock only")}</option>
+              <option value="classic">{msg("No role lock (classic)")}</option>
             </select>
           </Field>
           <label className="flex items-center justify-between gap-3">
-            <span className="text-[14px]">Keep one-tricks of the same hero in different teams</span>
-            <Toggle checked={form.separate_otps} onChange={(v) => set("separate_otps", v)} label="Separate one-tricks" />
+            <span className="text-[14px]">{msg("Keep one-tricks of the same hero in different teams")}</span>
+            <Toggle checked={form.separate_otps} onChange={(v) => set("separate_otps", v)} label={msg("Separate one-tricks")} />
           </label>
           <div>
             <label className="flex items-center justify-between gap-3">
-              <span className="text-[14px]">Weight player SR by role</span>
-              <Toggle checked={form.adjust_sr} onChange={(v) => set("adjust_sr", v)} label="Adjust SR by role" />
+              <span className="text-[14px]">{msg("Weight player SR by role")}</span>
+              <Toggle checked={form.adjust_sr} onChange={(v) => set("adjust_sr", v)} label={msg("Adjust SR by role")} />
             </label>
             <div className={"mt-2 grid grid-cols-3 gap-2 transition-opacity" + (form.adjust_sr ? "" : " pointer-events-none opacity-40")}>
               {(["tank", "dps", "support"] as const).map((c) => (
@@ -588,7 +595,7 @@ function SettingsDialog() {
                     max={999}
                     disabled={!form.adjust_sr}
                     value={form[`adjust_${c}`]}
-                    aria-label={`${class_titles[c]} SR weight`}
+                    aria-label={msg("{role} SR weight", { role: roleLabel(c) })}
                     onChange={(e) => set(`adjust_${c}`, Number(e.target.value))}
                   />
                   <span className="text-faint">%</span>
@@ -599,37 +606,37 @@ function SettingsDialog() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <div className="hud-label !text-brand">Balance priority</div>
+          <div className="hud-label !text-brand">{msg("Balance priority")}</div>
           <div>
-            <div className="mb-1 text-[14px]">With role lock</div>
-            <input className="range" type="range" min={0} max={100} value={form.balance_priority_rolelock} onChange={(e) => set("balance_priority_rolelock", Number(e.target.value))} aria-label="Role lock balance priority" />
+            <div className="mb-1 text-[14px]">{msg("With role lock")}</div>
+            <input className="range" type="range" min={0} max={100} value={form.balance_priority_rolelock} onChange={(e) => set("balance_priority_rolelock", Number(e.target.value))} aria-label={msg("Role lock balance priority")} />
             <div className="mt-1 flex justify-between text-[12px] text-faint">
-              <span>Equal SR</span>
+              <span>{msg("Equal SR")}</span>
               <span>{form.balance_priority_rolelock}</span>
-              <span>Players on main role</span>
+              <span>{msg("Players on main role")}</span>
             </div>
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between gap-3">
-              <span className="text-[14px]">Rotate off-roles (last 24 h)</span>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[14px]">{msg("Rotate off-roles (last 24 h)")}</span>
               <Seg
-                label="Off-role rotation"
+                label={msg("Off-role rotation")}
                 value={String(form.offrole_rotation) as "0" | "0.5" | "1" | "2"}
                 onChange={(v) => set("offrole_rotation", Number(v))}
                 options={[
-                  ["0", "Off"],
-                  ["0.5", "Light"],
-                  ["1", "Normal"],
-                  ["2", "Strong"],
+                  ["0", msg("Off")],
+                  ["0.5", msg("Light")],
+                  ["1", msg("Normal")],
+                  ["2", msg("Strong")],
                 ]}
               />
             </div>
             <p className="text-[12px] leading-snug text-faint">
-              With role lock, players who already played an off-role in recorded matches are less likely to get one again. Stronger rotation accepts a bigger SR gap.
+              {msg("With role lock, players who already played an off-role in recorded matches are less likely to get one again. Stronger rotation accepts a bigger SR gap.")}
             </p>
             <div className="mt-1.5 flex items-center gap-2 text-[12px] text-muted">
               <span>
-                {offroleMatches} {offroleMatches == 1 ? "match" : "matches"} recorded in the last 24 h
+                {matchesIn24h(offroleMatches)}
               </span>
               {offroleMatches > 0 && (
                 <button
@@ -640,54 +647,54 @@ function SettingsDialog() {
                     rerender();
                   }}
                 >
-                  Reset
+                  {msg("Reset")}
                 </button>
               )}
             </div>
           </div>
           <label className="flex items-start justify-between gap-3">
             <span>
-              <span className="block text-[14px]">Even out each role</span>
-              <span className="block text-[12px] leading-snug text-faint">Prefer tanks, damage and supports of similar rank on both sides, even if the team average moves a little.</span>
+              <span className="block text-[14px]">{msg("Even out each role")}</span>
+              <span className="block text-[12px] leading-snug text-faint">{msg("Prefer tanks, damage and supports of similar rank on both sides, even if the team average moves a little.")}</span>
             </span>
-            <Toggle checked={form.role_balance > 0} onChange={(v) => set("role_balance", v ? 50 : 0)} label="Even out each role" />
+            <Toggle checked={form.role_balance > 0} onChange={(v) => set("role_balance", v ? 50 : 0)} label={msg("Even out each role")} />
           </label>
           <div>
-            <div className="mb-1 text-[14px]">Without role lock</div>
-            <input className="range" type="range" min={0} max={100} value={form.balance_priority} onChange={(e) => set("balance_priority", Number(e.target.value))} aria-label="Classic balance priority" />
+            <div className="mb-1 text-[14px]">{msg("Without role lock")}</div>
+            <input className="range" type="range" min={0} max={100} value={form.balance_priority} onChange={(e) => set("balance_priority", Number(e.target.value))} aria-label={msg("Classic balance priority")} />
             <div className="mt-1 flex justify-between text-[12px] text-faint">
-              <span>Equal SR</span>
+              <span>{msg("Equal SR")}</span>
               <span>{form.balance_priority}</span>
-              <span>Equal roles</span>
+              <span>{msg("Equal roles")}</span>
             </div>
           </div>
-          <Field label="Player SR without role lock">
+          <Field label={msg("Player SR without role lock")}>
             <select className="field" value={form.sr_calc_method} onChange={(e) => set("sr_calc_method", e.target.value)}>
-              <option value="main">Main role</option>
-              <option value="max">Highest role</option>
-              <option value="average">Average of roles</option>
-              <option value="weighted">Average weighted by playtime</option>
+              <option value="main">{msg("Main role")}</option>
+              <option value="max">{msg("Highest role")}</option>
+              <option value="average">{msg("Average of roles")}</option>
+              <option value="weighted">{msg("Average weighted by playtime")}</option>
             </select>
           </Field>
 
-          <div className="hud-label mt-2 !text-brand">Stats</div>
+          <div className="hud-label mt-2 !text-brand">{msg("Stats")}</div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[14px]">Ranks from platform</span>
+            <span className="text-[14px]">{msg("Ranks from platform")}</span>
             <Seg
-              label="Platform"
+              label={msg("Platform")}
               value={form.platform as "pc" | "console"}
               onChange={(v) => set("platform", v)}
               options={[
-                ["pc", "PC"],
-                ["console", "Console"],
+                ["pc", msg("PC")],
+                ["console", msg("Console")],
               ]}
             />
           </div>
           {(
             [
-              ["update_sr", "Update ranks"],
-              ["update_class", "Update roles"],
-              ["update_edited_fields", "Overwrite manually edited name, SR and roles"],
+              ["update_sr", msg("Update ranks")],
+              ["update_class", msg("Update roles")],
+              ["update_edited_fields", msg("Overwrite manually edited name, SR and roles")],
             ] as const
           ).map(([k, l]) => (
             <label key={k} className="flex items-center justify-between gap-3">
@@ -697,7 +704,7 @@ function SettingsDialog() {
           ))}
           <div className="flex items-center justify-between gap-3">
             <span className="flex flex-wrap items-center gap-1.5 text-[14px]">
-              Refresh picked players older than
+              {msg("Refresh picked players older than")}
               <input
                 className="field !h-7 !w-[64px] !px-2 !text-[14px]"
                 type="number"
@@ -705,11 +712,11 @@ function SettingsDialog() {
                 max={9999}
                 value={form.update_picked_maxage}
                 onChange={(e) => set("update_picked_maxage", Number(e.target.value))}
-                aria-label="Max stats age in days"
+                aria-label={msg("Max stats age in days")}
               />
-              days
+              {msg("days")}
             </span>
-            <Toggle checked={form.update_picked} onChange={(v) => set("update_picked", v)} label="Refresh picked players" />
+            <Toggle checked={form.update_picked} onChange={(v) => set("update_picked", v)} label={msg("Refresh picked players")} />
           </div>
         </section>
       </div>
@@ -727,14 +734,14 @@ function StatsUpdateDialog({ scope }: { scope: "all" | "active" }) {
   const date = new Date(Date.now() - days * 24 * 3600 * 1000);
   return (
     <Modal
-      title="Update stats"
-      subtitle={scope == "all" ? "All players in lobby and teams" : "Players in both teams"}
+      title={msg("Update stats")}
+      subtitle={scope == "all" ? msg("All players in lobby and teams") : msg("Players in both teams")}
       onClose={closeDialog}
       width={480}
       footer={
         <>
           <button className="btn btn-ghost" onClick={closeDialog}>
-            Cancel
+            {msg("Cancel")}
           </button>
           <button
             className="btn btn-primary"
@@ -744,16 +751,16 @@ function StatsUpdateDialog({ scope }: { scope: "all" | "active" }) {
               rerender();
             }}
           >
-            Update
+            {msg("Update")}
           </button>
         </>
       }
     >
       <div className="text-[15px]">
-        Update stats older than <b className="font-display text-[20px] text-brand">{days}</b> days
+        {msg("Update stats older than")} <b className="font-display text-[20px] text-brand">{days}</b> {msg("days")}
       </div>
-      <input className="range mt-3" type="range" min={0} max={100} value={raw} onChange={(e) => setRaw(Number(e.target.value))} aria-label="Stats age" />
-      <p className="mt-3 text-[13px] text-muted">Stats fetched before {date.toLocaleDateString()} will be refreshed. Requests are spaced out to respect the API rate limit.</p>
+      <input className="range mt-3" type="range" min={0} max={100} value={raw} onChange={(e) => setRaw(Number(e.target.value))} aria-label={msg("Stats age")} />
+      <p className="mt-3 text-[13px] text-muted">{msg("Stats fetched before {date} will be refreshed. Requests are spaced out to respect the API rate limit.", { date: date.toLocaleDateString(currentLanguage()) })}</p>
     </Modal>
   );
 }
@@ -761,21 +768,21 @@ function StatsUpdateDialog({ scope }: { scope: "all" | "active" }) {
 function StatsLogDialog() {
   return (
     <Modal
-      title="Stats log"
+      title={msg("Stats log")}
       onClose={closeDialog}
       width={640}
       footer={
         <>
           <button className="btn btn-ghost" onClick={clearStatsLog}>
-            Clear log
+            {msg("Clear log")}
           </button>
           <button className="btn btn-primary" onClick={closeDialog}>
-            Close
+            {msg("Close")}
           </button>
         </>
       }
     >
-      <textarea className="field" rows={14} readOnly value={ui.stats.log} aria-label="Stats update log" />
+      <textarea className="field" rows={14} readOnly value={ui.stats.log.map(({ playerId, message }) => `${playerId}: ${errorLabel(message)}`).join("\n")} aria-label={msg("Stats update log")} />
     </Modal>
   );
 }
@@ -811,7 +818,7 @@ function CheckinDialog() {
       type="button"
       className={"hud-label flex items-center gap-1 text-left hover:text-text " + className}
       onClick={() => setSort((s) => ({ col, asc: s.col == col ? !s.asc : true }))}
-      aria-label={`Sort by ${label}`}
+      aria-label={msg("Sort by {label}", { label })}
     >
       {label}
       {sort.col == col && (sort.asc ? <IconArrowUp size={12} /> : <IconArrowDown size={12} />)}
@@ -819,20 +826,20 @@ function CheckinDialog() {
   );
   return (
     <Modal
-      title="Manual check-in"
-      subtitle={`${S.checkin_list.size} checked in · ${S.lobby.length} in lobby`}
+      title={msg("Manual check-in")}
+      subtitle={msg("Checked in: {checked} · In lobby: {total}", { checked: S.checkin_list.size, total: S.lobby.length })}
       onClose={closeDialog}
       width={520}
       footer={
         <button className="btn btn-primary" onClick={closeDialog}>
-          Done
+          {msg("Done")}
         </button>
       }
     >
-      <input className="field mb-3 !h-9 !text-[14px]" placeholder="Find a player" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a player" autoFocus />
+      <input className="field mb-3 !h-9 !text-[14px]" placeholder={msg("Find a player")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={msg("Find a player")} autoFocus />
       <div className="border border-line">
         <div className="flex h-9 items-center gap-3 border-b border-line bg-ink-800 px-3">
-          {header(0, "In", "w-10")}
+          {header(0, msg("In"), "w-10")}
           {header(1, "BattleTag", "flex-1")}
         </div>
         <div ref={listRef} className="h-[50vh] overflow-y-auto">
@@ -856,7 +863,7 @@ function CheckinDialog() {
               );
             })}
           </div>
-          {rows.length == 0 && <div className="p-6 text-center text-[14px] text-muted">{S.lobby.length ? "Nobody matches." : "Lobby is empty."}</div>}
+          {rows.length == 0 && <div className="p-6 text-center text-[14px] text-muted">{S.lobby.length ? msg("Nobody matches.") : msg("Lobby is empty.")}</div>}
         </div>
       </div>
     </Modal>
@@ -873,7 +880,7 @@ function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm }: { ti
       footer={
         <>
           <button className="btn btn-ghost" onClick={closeDialog}>
-            Cancel
+            {msg("Cancel")}
           </button>
           <button
             className={"btn " + (danger ? "btn-danger !bg-[#a3132d]" : "btn-primary")}
@@ -893,85 +900,82 @@ function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm }: { ti
   );
 }
 
-const GUIDE: { title: string; body: React.ReactNode }[] = [
-  {
-    title: "Add players",
-    body: (
-      <>
-        Type a BattleTag like <b>Name#1234</b> at the top. Ranks, role playtime and top heroes come from the OverFast API (public profiles only). If the lookup fails you can still add the player by hand. Big lists go
-        through <b>Import</b> in the lobby.
-      </>
-    ),
-  },
-  {
-    title: "Build the teams",
-    body: (
-      <>
-        Drag cards between the lobby and team slots, or double-click to send a player to the next free slot and back. While you drag, slots that fit the player's roles light up. <b>Fill</b> picks random players
-        from the lobby, using only checked-in players if anyone is checked in.
-      </>
-    ),
-  },
-  {
-    title: "Balance",
-    body: (
-      <>
-        <b>Balance</b> tries every split and picks one of the most even. Press it again for another variant. With role lock on, players are placed into tank, damage and support slots; the gap meter shows how close
-        the teams are.
-      </>
-    ),
-  },
-  {
-    title: "Edit a player",
-    body: (
-      <>
-        Right-click a card (or focus it and press <b>E</b>) to set rank and division per role, reorder roles (top is main), pin the player to their team or mark them checked in. Manually edited values are protected from
-        stats updates until you clear the mark.
-      </>
-    ),
-  },
-  {
-    title: "Rotate off-roles",
-    body: (
-      <>
-        When roles don't add up, someone has to play an off-role. After each match press <b>Record match</b>: the app remembers who was off-role, and for the next 24 hours the balancer prefers to give the
-        off-role to someone else. Strength is in Settings; <b>Even out each role</b> there also keeps tank against tank close in rank.
-      </>
-    ),
-  },
-  {
-    title: "Share the result",
-    body: (
-      <>
-        <b>Export</b> gives the teams as plain text for chat, a table you can paste into a spreadsheet, or a PNG. The lobby exports to JSON, a BattleTag list or CSV.
-      </>
-    ),
-  },
-  {
-    title: "Settings",
-    body: (
-      <>
-        Switch between 5v5 and 6v6 or set any slot count, choose how strongly the balancer favors equal SR versus players on their main role, keep one-tricks apart, and pick PC or console ranks.
-      </>
-    ),
-  },
-];
+function guideSteps(): { title: string; body: React.ReactNode }[] {
+  return [
+    {
+      title: msg("Add players"),
+      body: (
+        <>
+          {msg("Type a BattleTag like")} <b>Name#1234</b> {msg("at the top. Ranks, role playtime and top heroes come from the OverFast API (public profiles only). If the lookup fails you can still add the player by hand. Big lists go through")} <b>{msg("Import")}</b> {msg("in the lobby.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Build the teams"),
+      body: (
+        <>
+          {msg("Drag cards between the lobby and team slots, or double-click to send a player to the next free slot and back. While you drag, slots that fit the player's roles light up.")} <b>{msg("Fill")}</b> {msg("picks random players from the lobby, using only checked-in players if anyone is checked in.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Balance"),
+      body: (
+        <>
+          <b>{msg("Balance")}</b> {msg("tries every split and picks one of the most even. Press it again for another variant. With role lock on, players are placed into tank, damage and support slots; the gap meter shows how close the teams are.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Edit a player"),
+      body: (
+        <>
+          {msg("Right-click a card (or focus it and press")} <b>E</b>{msg(") to set rank and division per role, reorder roles (top is main), pin the player to their team or mark them checked in. Manually edited values are protected from stats updates until you clear the mark.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Rotate off-roles"),
+      body: (
+        <>
+          {msg("When roles don't add up, someone has to play an off-role. After each match press")} <b>{msg("Record match")}</b>{msg(": the app remembers who was off-role, and for the next 24 hours the balancer prefers to give the off-role to someone else. Strength is in Settings;")} <b>{msg("Even out each role")}</b> {msg("there also keeps tank against tank close in rank.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Share the result"),
+      body: (
+        <>
+          <b>{msg("Export")}</b> {msg("gives the teams as plain text for chat, a table you can paste into a spreadsheet, or a PNG. The lobby exports to JSON, a BattleTag list or CSV.")}
+        </>
+      ),
+    },
+    {
+      title: msg("Settings"),
+      body: (
+        <>
+          {msg("Switch between 5v5 and 6v6 or set any slot count, choose how strongly the balancer favors equal SR versus players on their main role, keep one-tricks apart, and pick PC or console ranks.")}
+        </>
+      ),
+    },
+  ];
+}
 
 function InfoDialog() {
   return (
     <Modal
-      title="How it works"
-      subtitle="A team balancer for Overwatch custom games. Everything stays in this browser."
+      title={msg("How it works")}
+      subtitle={msg("A team balancer for Overwatch custom games. Everything stays in this browser.")}
       onClose={closeDialog}
       width={860}
       footer={
         <button className="btn btn-primary" onClick={closeDialog}>
-          Got it
+          {msg("Got it")}
         </button>
       }
     >
       <div className="grid gap-3 md:grid-cols-2">
-        {GUIDE.map((g, i) => (
+        {guideSteps().map((g, i) => (
           <motion.div
             key={g.title}
             className="relative border border-line bg-ink-900/60 p-4 pl-[60px]"
@@ -991,29 +995,28 @@ function InfoDialog() {
 
       <div className="mt-5 grid gap-4 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <div className="hud-label mb-2 !text-brand">Ranks and SR</div>
+          <div className="hud-label mb-2 !text-brand">{msg("Ranks and SR")}</div>
           <p className="text-[14px] leading-relaxed text-muted">
-            The game shows ranks, not numbers, so the balancer converts them: each rank is 500 SR and each division 100 SR, from Bronze (500) to Champion (4999). Gold 3 is 1750, Diamond 1 is 3450. It is an
-            approximation that keeps neighbouring ranks in the right order.
+            {msg("The game shows ranks, not numbers, so the balancer converts them: each rank is 500 SR and each division 100 SR, from Bronze (500) to Champion (4999). Gold 3 is 1750, Diamond 1 is 3450. It is an approximation that keeps neighbouring ranks in the right order.")}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {ow_ranks.slice(1).map((t) => (
               <span key={t.key} className="flex items-center gap-1 text-[12px] text-muted">
                 <RankBadge sr={t.min + 1} size={22} showDivision={false} />
-                {t.title}
+                {tierLabel(t.title)}
               </span>
             ))}
           </div>
         </div>
         <div>
-          <div className="hud-label mb-2 !text-brand">Shortcuts</div>
+          <div className="hud-label mb-2 !text-brand">{msg("Shortcuts")}</div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
             {[
-              ["Double-click", "Move to a free slot or back to the lobby"],
-              ["Right-click", "Edit player"],
-              ["Enter", "Move the focused player"],
-              ["E", "Edit the focused player"],
-              ["Esc", "Close a dialog or cancel a drag"],
+              [msg("Double-click"), msg("Move to a free slot or back to the lobby")],
+              [msg("Right-click"), msg("Edit player")],
+              ["Enter", msg("Move the focused player")],
+              ["E", msg("Edit the focused player")],
+              ["Esc", msg("Close a dialog or cancel a drag")],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt>
@@ -1027,21 +1030,19 @@ function InfoDialog() {
       </div>
 
       <div className="mt-5 border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
-        <div className="hud-label mb-1.5">About &amp; credits</div>
-        Based on{" "}
+        <div className="hud-label mb-1.5">{msg("About & credits")}</div>
+        {msg("Based on")}{" "}
         <a className="text-t1 hover:underline" href="https://github.com/adminimusRU/OWcustomBalancer" target="_blank" rel="noreferrer">
           OWcustomBalancer
-        </a>{" "}
-        by adminimusRU (MIT); the balancing algorithm is the original one plus optional off-role rotation and per-role evening. Stats from the{" "}
+        </a>{" "}{msg("by adminimusRU (MIT); the balancing algorithm is the original one plus optional off-role rotation and per-role evening. Stats from the")}{" "}
         <a className="text-t1 hover:underline" href="https://overfast-api.tekrop.fr" target="_blank" rel="noreferrer">
           OverFast API
         </a>
-        . Background photo “Ciudad de las artes y las ciencias” by Nan Palmero,{" "}
+        {msg(". Background photo “Ciudad de las artes y las ciencias” by Nan Palmero,")}{" "}
         <a className="text-t1 hover:underline" href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">
           CC BY 2.0
         </a>
-        , resized and color-graded. Fonts: Saira Condensed and Barlow (SIL OFL). Icons and badges are original. Not affiliated with or endorsed by Blizzard Entertainment; Overwatch is a trademark of Blizzard
-        Entertainment, Inc.
+        {msg(", resized and color-graded. Fonts: Saira Condensed and Barlow (SIL OFL). Icons and badges are original. Not affiliated with or endorsed by Blizzard Entertainment; Overwatch is a trademark of Blizzard Entertainment, Inc.")}
       </div>
     </Modal>
   );
@@ -1083,26 +1084,22 @@ export function BalanceOverlay() {
               {b.phase == "running" ? (
                 <div>
                   <div className="font-display text-[48px] font-extrabold leading-none">{b.progress}%</div>
-                  <div className="hud-label mt-1">Searching</div>
+                  <div className="hud-label mt-1">{msg("Searching")}</div>
                 </div>
               ) : (
-                <div className="font-display text-[22px] font-extrabold uppercase leading-tight text-danger">
-                  No balance
-                  <br />
-                  found
-                </div>
+                <div className="font-display text-[22px] font-extrabold uppercase leading-tight text-danger">{msg("No balance found")}</div>
               )}
             </div>
             {b.phase == "running" ? (
               <>
-                <p className="mt-4 max-w-sm text-[14px] text-muted">Checking every split of players and roles. Big role pools in 6v6 can take a while.</p>
+                <p className="mt-4 max-w-sm text-[14px] text-muted">{msg("Checking every split of players and roles. Big role pools in 6v6 can take a while.")}</p>
                 <button className="btn mt-4" onClick={cancelBalance}>
-                  Cancel
+                  {msg("Cancel")}
                 </button>
               </>
             ) : (
               <>
-                <p className="mt-4 max-w-sm text-[14px] text-muted">Both teams need enough players, and their roles must be able to fill every slot. Fill the teams or switch role lock off.</p>
+                <p className="mt-4 max-w-sm text-[14px] text-muted">{msg("Both teams need enough players, and their roles must be able to fill every slot. Fill the teams or switch role lock off.")}</p>
                 <button className="btn btn-primary mt-4" onClick={dismissBalance}>
                   OK
                 </button>

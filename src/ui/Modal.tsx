@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
 import { IconX } from "./icons";
@@ -55,7 +56,7 @@ export function Modal({
             {subtitle && <div className="mt-1.5 text-[13px] text-muted">{subtitle}</div>}
           </div>
           {onClose && (
-            <button className="icon-btn -mr-1 shrink-0" onClick={onClose} aria-label="Close">
+            <button className="icon-btn -mr-1 shrink-0" onClick={onClose} aria-label={msg("Close")}>
               <IconX size={18} />
             </button>
           )}

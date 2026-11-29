@@ -1,8 +1,9 @@
+import { msg, rankLabel, roleLabel, teamLabel } from "./i18n";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useState } from "react";
 import * as A from "../logic/actions";
 import { calc_team_sr, get_team_size } from "../logic/common";
-import { class_names, rank_label } from "../logic/defines";
+import { class_names } from "../logic/defines";
 import { S } from "../logic/state";
 import { runAndRender } from "./controller";
 import { IconX, RankBadge, RoleIcon } from "./icons";
@@ -22,15 +23,18 @@ export function AnimatedNumber({ value, className }: { value: number; className?
 }
 
 function TeamName({ team }: { team: 1 | 2 }) {
-  const [value, setValue] = useState(S.team_names[team - 1]);
-  useEffect(() => setValue(S.team_names[team - 1]), [team]);
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
       className="team-name"
-      value={value}
-      aria-label={`Team ${team} name`}
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={() => A.save_team_name(team, value)}
+      value={draft ?? teamLabel(team)}
+      aria-label={msg("Team {number} name", { number: team })}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft === null) return;
+        runAndRender(() => A.save_team_name(team, draft));
+        setDraft(null);
+      }}
       onKeyDown={(e) => {
         if (e.key == "Enter") (e.target as HTMLInputElement).blur();
       }}
@@ -43,7 +47,6 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
   const slots = team == 1 ? S.team1_slots : S.team2_slots;
   const container = team == 1 ? "team1" : "team2";
   const color = team == 1 ? "var(--t1)" : "var(--t2)";
-  const tint = team == 1 ? "43 184 255" : "255 74 94";
   const roleLock = S.role_lock_enabled;
   const teamSize = get_team_size();
   const sr = calc_team_sr(flat, slots);
@@ -57,7 +60,7 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
     <section
       className="panel team-panel flex min-w-0 flex-col p-4"
       style={{ "--team": color } as React.CSSProperties}
-      aria-label={`Team ${team}`}
+      aria-label={msg("Team {number}", { number: team })}
     >
       <div className="team-glow" />
       {ui.balancePulse > 0 && <div key={ui.balancePulse} className="balance-pulse pointer-events-none absolute inset-0" />}
@@ -65,12 +68,12 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="hud-label" style={{ color }}>
-            Team {team} · {count}/{teamSize}
+            {msg("Team")} {team} · {count}/{teamSize}
           </div>
           <TeamName team={team} />
         </div>
-        <Tip label="Send everyone except pinned players back to the lobby">
-          <button className="icon-btn" aria-label={`Clear team ${team}`} onClick={() => runAndRender(() => A.move_team_to_lobby(team))}>
+        <Tip label={msg("Send everyone except pinned players back to the lobby")}>
+          <button className="icon-btn" aria-label={msg("Clear team {number}", { number: team })} onClick={() => runAndRender(() => A.move_team_to_lobby(team))}>
             <IconX size={17} />
           </button>
         </Tip>
@@ -81,22 +84,23 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
         <div>
           <AnimatedNumber value={sr} className="team-sr" />
           {full ? (
-            <div className="hud-label mt-1">Avg SR · {rank_label(sr)}</div>
+            <div className="hud-label mt-1">
+              {msg("Avg SR ·")} {rankLabel(sr)}</div>
           ) : (
-            <Tip label="Empty slots count as 0 SR in the team average">
+            <Tip label={msg("Empty slots count as 0 SR in the team average")}>
               <div className="hud-label mt-1 w-fit cursor-help">
-                Avg SR · {teamSize - count} {teamSize - count == 1 ? "slot" : "slots"} open
+                {msg("Avg SR ·")} {msg("Open slots: {count}", { count: teamSize - count })}
               </div>
             </Tip>
           )}
         </div>
         {!roleLock && (
           <div className="ml-auto flex flex-col items-end gap-1">
-            <span className="hud-label">Sort</span>
+            <span className="hud-label">{msg("Sort")}</span>
             <div className="seg !p-[2px]">
               {[
-                ["class", "Role"],
-                ["display_name", "Name"],
+                ["class", msg("Role")],
+                ["display_name", msg("Name")],
                 ["sr", "SR"],
               ].map(([f, l]) => (
                 <button key={f} className="!h-7 !px-2.5 !text-[12px]" onClick={() => runAndRender(() => A.sort_team(team, f))}>
@@ -108,27 +112,28 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
         )}
       </div>
 
-      <div className="relative mt-4 flex flex-col gap-1.5">
+      <div className="relative mt-4 flex flex-col gap-2">
         {roleLock
           ? class_names.flatMap((c) => {
               const arr = slots[c] ?? [];
-              const items = arr.map((p) => <PlayerCard key={p.id} player={p} srMethod={method} slotClass={c} tint={tint} />);
+              const items = arr.map((p) => <PlayerCard key={p.id} player={p} srMethod={method} slotClass={c} />);
               for (let i = arr.length; i < (S.Settings.slots_count[c] ?? 0); i++) {
                 items.push(<EmptySlot key={`${c}-e${i}`} id={emptySlotId(container, c, i)} role={c} fits={fits(c)} />);
               }
               return items;
             })
           : [
-              ...flat.map((p) => <PlayerCard key={p.id} player={p} srMethod={method} tint={tint} />),
+              ...flat.map((p) => <PlayerCard key={p.id} player={p} srMethod={method} />),
               ...Array.from({ length: Math.max(0, teamSize - flat.length) }, (_, i) => <EmptySlot key={`e${i}`} id={emptySlotId(container, undefined, i)} fits={fits()} />),
             ]}
       </div>
 
       {roleLock && (
-        <div className="relative mt-3 flex gap-4 text-[13px] text-muted">
+        <div className="relative mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
           {class_names.map((c) => (
             <span key={c} className="flex items-center gap-1">
-              <RoleIcon role={c} size={13} /> {(slots[c] ?? []).length}/{S.Settings.slots_count[c]}
+              <span aria-hidden="true"><RoleIcon role={c} size={15} /></span>
+              {roleLabel(c)} {(slots[c] ?? []).length}/{S.Settings.slots_count[c]}
             </span>
           ))}
         </div>

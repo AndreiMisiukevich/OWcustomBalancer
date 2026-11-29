@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { addPlayer, stopStatsUpdate } from "./controller";
@@ -40,8 +41,8 @@ function StatsMenu() {
   }, [open]);
   return (
     <div className="relative" ref={ref}>
-      <button className="btn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Update stats">
-        <IconRefresh size={15} /> <span className="hidden sm:inline">Update stats</span>
+      <button className="btn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={msg("Update stats")}>
+        <IconRefresh size={15} /> <span className="hidden sm:inline">{msg("Update stats")}</span>
       </button>
       <AnimatePresence>
         {open && (
@@ -52,7 +53,7 @@ function StatsMenu() {
                 openDialog({ kind: "statsUpdate", scope: "active" });
               }}
             >
-              Players in teams
+              {msg("Players in teams")}
             </button>
             <button
               onClick={() => {
@@ -60,7 +61,7 @@ function StatsMenu() {
                 openDialog({ kind: "statsUpdate", scope: "all" });
               }}
             >
-              All players
+              {msg("All players")}
             </button>
           </motion.div>
         )}
@@ -86,7 +87,7 @@ export function Header() {
           <div className="title-skew text-[26px] sm:text-[30px]">
             Custom <span className="bg-gradient-to-r from-brand-2 to-brand bg-clip-text text-transparent">Balancer</span>
           </div>
-          <div className="hud-label mt-1 !text-[10px]">Overwatch custom games · 5v5 &amp; 6v6</div>
+          <div className="hud-label mt-1 !text-[10px]">{msg("Overwatch custom games · 5v5 & 6v6")}</div>
         </div>
       </div>
 
@@ -100,7 +101,7 @@ export function Header() {
         <IconPlus size={18} className="shrink-0 text-brand" />
         <input
           className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-text placeholder:text-faint focus:outline-none"
-          placeholder="BattleTag, e.g. Player#1234"
+          placeholder={msg("BattleTag, e.g. Player#1234")}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           aria-label="BattleTag"
@@ -110,23 +111,23 @@ export function Header() {
         <button className="btn btn-primary !h-9" type="submit" disabled={ui.adding}>
           {ui.adding ? (
             <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#1b0d00]/30 border-t-[#1b0d00]" /> Fetching
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#1b0d00]/30 border-t-[#1b0d00]" /> {msg("Fetching")}
             </>
           ) : (
-            "Add player"
+            msg("Add player")
           )}
         </button>
       </form>
 
       <div className="ml-auto flex items-center gap-2">
-        <Tip label="How it works" side="bottom">
-          <button className="btn btn-ghost !px-2.5" onClick={() => openDialog({ kind: "info" })} aria-label="How it works">
-            <IconInfo size={18} /> <span className="hidden lg:inline">Guide</span>
+        <Tip label={msg("How it works")} side="bottom">
+          <button className="btn btn-ghost !px-2.5" onClick={() => openDialog({ kind: "info" })} aria-label={msg("How it works")}>
+            <IconInfo size={18} /> <span className="hidden lg:inline">{msg("Guide")}</span>
           </button>
         </Tip>
         <StatsMenu />
-        <button className="btn" onClick={() => openDialog({ kind: "settings" })} aria-label="Settings">
-          <IconGear size={16} className="gear" /> <span className="hidden sm:inline">Settings</span>
+        <button className="btn" onClick={() => openDialog({ kind: "settings" })} aria-label={msg("Settings")}>
+          <IconGear size={16} className="gear" /> <span className="hidden sm:inline">{msg("Settings")}</span>
         </button>
       </div>
     </header>
@@ -135,7 +136,7 @@ export function Header() {
 
 export function StatsHud() {
   const s = ui.stats;
-  const visible = s.active || s.status == "complete" || s.errors > 0;
+  const visible = s.active || s.status == "complete" || s.log.length > 0;
   return (
     <AnimatePresence>
       {visible && (
@@ -149,7 +150,7 @@ export function StatsHud() {
           {s.active ? (
             <>
               <div className="flex items-center justify-between">
-                <span className="hud-label !text-t1">Updating stats</span>
+                <span className="hud-label !text-t1">{msg("Updating stats")}</span>
                 <span className="font-display text-[14px] font-bold">
                   {s.index}/{s.total}
                 </span>
@@ -159,15 +160,15 @@ export function StatsHud() {
                 <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-t1 to-ok" animate={{ width: `${s.total ? (s.index / s.total) * 100 : 0}%` }} />
               </div>
               <button className="btn btn-sm mt-2 w-full" onClick={stopStatsUpdate}>
-                Stop
+                {msg("Stop")}
               </button>
             </>
           ) : s.status == "complete" ? (
-            <div className="hud-label !text-ok">Update complete</div>
+            <div className="hud-label !text-ok">{msg("Update complete")}</div>
           ) : null}
-          {s.errors > 0 && (
+          {s.log.length > 0 && (
             <button className="mt-2 flex items-center gap-1.5 text-[13px] text-danger hover:underline" onClick={() => openDialog({ kind: "statsLog" })}>
-              <IconInfo size={14} /> {s.errors} {s.errors == 1 ? "error" : "errors"} — open log
+              <IconInfo size={14} /> {msg("Errors: {count} — open log", { count: s.log.length })}
             </button>
           )}
         </motion.div>
@@ -208,20 +209,20 @@ export function Footer() {
   return (
     <footer className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 pt-1 text-[12px] text-faint sm:px-6 lg:px-8">
       <span>
-        Photo: Nan Palmero,{" "}
+        {msg("Photo: Nan Palmero,")}{" "}
         <a className="underline decoration-dotted underline-offset-2 hover:text-muted" href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">
           CC BY 2.0
         </a>
       </span>
       <span>
-        Stats:{" "}
+        {msg("Stats:")}{" "}
         <a className="underline decoration-dotted underline-offset-2 hover:text-muted" href="https://overfast-api.tekrop.fr" target="_blank" rel="noreferrer">
           OverFast API
         </a>
       </span>
-      <span>Not affiliated with Blizzard Entertainment</span>
+      <span>{msg("Not affiliated with Blizzard Entertainment")}</span>
       <button className="ml-auto underline decoration-dotted underline-offset-2 hover:text-muted" onClick={() => openDialog({ kind: "info" })}>
-        About &amp; credits
+        {msg("About & credits")}
       </button>
     </footer>
   );

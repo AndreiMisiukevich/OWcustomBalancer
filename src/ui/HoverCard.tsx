@@ -1,8 +1,9 @@
+import { displayDate, heroLabel, msg, rankLabel, roleLabel } from "./i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { is_undefined, print_date } from "../logic/common";
-import { class_titles, hero_classes, hero_names, rank_label } from "../logic/defines";
+import { is_undefined } from "../logic/common";
+import { hero_classes } from "../logic/defines";
 import { S } from "../logic/state";
 import { offrole_history } from "../logic/offrole";
 import type { Player } from "../logic/types";
@@ -35,7 +36,7 @@ const LEGACY_HERO_KEYS: Record<string, string> = { soldier76: "soldier-76", wrec
 
 export function heroName(key: string) {
   const k = LEGACY_HERO_KEYS[key] ?? key;
-  return hero_names[k] ?? k.replace(/[-_]/g, " ");
+  return heroLabel(k);
 }
 
 export function heroRole(key: string) {
@@ -82,17 +83,17 @@ export function HoverCard({ hidden }: { hidden: boolean }) {
           </div>
           <div className="mt-0.5 text-[12px] text-muted">{p.id.replace("-", "#")}</div>
           <div className="mt-2.5 flex flex-col gap-1.5">
-            {p.classes.length == 0 && <div className="text-[13px] text-muted">No roles selected</div>}
+            {p.classes.length == 0 && <div className="text-[13px] text-muted">{msg("No roles selected")}</div>}
             {p.classes.map((c, i) => {
               const sr = is_undefined(p.sr_by_class[c], 0);
               return (
                 <div key={c} className="flex items-center gap-2">
                   <RoleIcon role={c} size={16} />
-                  <span className="w-[66px] shrink-0 font-display text-[14px] font-bold uppercase tracking-wide">{class_titles[c as keyof typeof class_titles]}</span>
+                  <span className="w-[82px] shrink-0 font-display text-[14px] font-bold uppercase tracking-wide">{roleLabel(c)}</span>
                   <RankBadge sr={sr} size={22} />
-                  <span className="whitespace-nowrap text-[13px]">{rank_label(sr)}</span>
+                  <span className="whitespace-nowrap text-[13px]">{rankLabel(sr)}</span>
                   <span className="sr-num ml-auto text-[13px] text-muted">{sr}</span>
-                  {i == 0 && <span className="chip !h-4 !px-1.5 !text-[10px]">MAIN</span>}
+                  {i == 0 && <span className="chip !h-4 !px-1.5 !text-[10px]">{msg("MAIN")}</span>}
                 </div>
               );
             })}
@@ -108,11 +109,11 @@ export function HoverCard({ hidden }: { hidden: boolean }) {
             </div>
           )}
           {(offrole_history()[p.id] ?? 0) > 0 && (
-            <div className="mt-2 text-[12px] text-brand-2">Off-role in {offrole_history()[p.id]} recorded {offrole_history()[p.id] == 1 ? "match" : "matches"} in the last 24 h</div>
+            <div className="mt-2 text-[12px] text-brand-2">{msg("Off-role games in the last 24 h: {count}", { count: offrole_history()[p.id] })}</div>
           )}
           <div className="mt-2.5 border-t border-line pt-2 text-[12px] text-muted">
-            Stats updated {print_date(p.last_updated)}
-            <span className="float-right">Right-click to edit</span>
+            {msg("Stats updated")} {displayDate(p.last_updated)}
+            <span className="float-right">{msg("Right-click to edit")}</span>
           </div>
         </motion.div>
       )}

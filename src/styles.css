@@ -219,6 +219,26 @@ body {
   color: var(--color-text);
 }
 
+.btn.record-match {
+  height: 44px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  clip-path: none;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+.record-match:enabled {
+  color: #ffdfa0;
+  background: #392b1e;
+  border-color: #cf9c52;
+}
+
+.record-match:enabled:hover {
+  color: #ffebc7;
+  background: #493522;
+}
+
 .btn-danger:hover {
   background: linear-gradient(180deg, rgb(160 30 54 / 0.9), rgb(110 18 36 / 0.95));
   color: #fff;
@@ -303,17 +323,22 @@ textarea.field {
 }
 
 
+.pcard,
+.slot-empty {
+  height: 58px;
+  padding: 0 12px 0 10px;
+  border-radius: 4px;
+}
+
 .pcard {
-  --tint: 150 180 255;
+  --card-accent: var(--role, #8f9bb0);
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 50px;
-  padding: 0 0.85rem 0 0.55rem;
-  background: linear-gradient(100deg, rgb(var(--tint) / 0.16), rgb(14 22 42 / 0.92) 38%, rgb(10 16 31 / 0.95));
-  border: 1px solid rgb(var(--tint) / 0.22);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--card-accent) 20%, #101622), #171a24 52%, #12141d);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 28%, #202431);
+  border-inline-start: 3px solid var(--card-accent);
   cursor: grab;
   user-select: none;
   touch-action: manipulation;
@@ -324,26 +349,16 @@ textarea.field {
 }
 
 .pcard:hover {
-  border-color: rgb(var(--tint) / 0.6);
-  background-color: rgb(var(--tint) / 0.08);
-}
-
-.pcard::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.12) 45%, transparent 60%);
-  transform: translateX(-120%);
-}
-
-.pcard:hover::after {
-  transition: transform 0.7s ease;
-  transform: translateX(120%);
+  border-color: var(--card-accent);
 }
 
 .pcard.compact {
-  height: 44px;
+  height: 100%;
+}
+
+.pcard:focus-visible {
+  outline: 2px solid var(--color-brand-2);
+  outline-offset: -2px;
 }
 
 .pcard.is-ghost {
@@ -359,11 +374,18 @@ textarea.field {
 }
 
 .slot-role {
-  color: var(--role, currentColor);
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 8px 10px;
+  border-radius: 3px;
+  background: rgb(5 10 18 / 0.42);
 }
 
 .slot-role.is-off {
-  background: repeating-linear-gradient(135deg, rgb(255 154 31 / 0.32) 0 5px, rgb(255 154 31 / 0.12) 5px 10px);
+  background:
+    repeating-linear-gradient(135deg, #ce9754 0 3px, #504033 3px 6px) left / 5px 100% no-repeat,
+    #302a25;
 }
 
 .off-chip {
@@ -419,7 +441,8 @@ textarea.field {
 
 .team-full-sweep {
   background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--team) 22%, transparent) 50%, transparent 70%);
-  animation: full-sweep 1.1s ease-out 1 both;
+  opacity: 0;
+  animation: full-sweep 1.1s ease-out;
 }
 
 @keyframes full-sweep {
@@ -467,7 +490,8 @@ textarea.field {
 .pname {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 20px;
+  color: #fff3e2;
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -476,7 +500,7 @@ textarea.field {
 }
 
 .compact .pname {
-  font-size: 16.5px;
+  font-size: 18px;
 }
 
 .sr-num {
@@ -491,34 +515,16 @@ textarea.field {
   text-underline-offset: 3px;
 }
 
-.slot-role {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 50px;
-  margin-left: -0.55rem;
-  margin-right: -0.1rem;
-  background: rgb(0 0 0 / 0.25);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-
 .slot-empty {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 50px;
-  padding: 0 0.85rem 0 0.55rem;
   border: 1px dashed rgb(150 180 255 / 0.26);
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   color: #8796b6;
   background: repeating-linear-gradient(135deg, rgb(150 180 255 / 0.03) 0 8px, transparent 8px 16px);
   transition:
     border-color 0.15s,
     background 0.15s;
-}
-
-.slot-empty.compact {
-  height: 44px;
 }
 
 
@@ -568,7 +574,6 @@ textarea.field {
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
   color: #fff;
-  text-shadow: 0 0 24px color-mix(in srgb, var(--team) 70%, transparent);
 }
 
 .balance-pulse {
@@ -587,6 +592,30 @@ textarea.field {
   }
 }
 
+
+.vs-emblem,
+.vs-emblem > * {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vs-emblem { pointer-events: auto; }
+  .vs-emblem > * { transition: translate 140ms ease-out; }
+  .vs-emblem:hover .vs-mark { translate: var(--vs-x, 0px) var(--vs-y, 0px); }
+  .vs-emblem:hover > svg { translate: calc(0px - var(--vs-x, 0px)) calc(0px - var(--vs-y, 0px)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vs-ring-settle {
+    transform-origin: center;
+    animation: vs-ring-settle 420ms ease-out;
+  }
+}
+
+@keyframes vs-ring-settle {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(0); }
+}
 
 .vs-mark {
   font-family: var(--font-display);

@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useDroppable } from "@dnd-kit/core";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -11,15 +12,15 @@ import { Tip } from "./Tip";
 import { confirmAction, openDialog, ui } from "./store";
 import { useVirtualRows } from "./useVirtualRows";
 
-const ROW = 50;
+const ROW = 58;
 
-const SORTS: [string, string][] = [
+const SORTS = [
   ["display_name", "Name"],
   ["sr", "Rank / SR"],
   ["class", "Role"],
   ["level", "Level"],
   ["checkin", "Check-in"],
-];
+] as const;
 const sortInverse: Record<string, boolean> = {};
 
 function SortMenu() {
@@ -35,8 +36,8 @@ function SortMenu() {
   }, [open]);
   return (
     <div className="relative" ref={ref}>
-      <Tip label="Sort or shuffle">
-        <button className="icon-btn" aria-label="Sort lobby" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <Tip label={msg("Sort or shuffle")}>
+        <button className="icon-btn" aria-label={msg("Sort lobby")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <IconSort size={17} />
         </button>
       </Tip>
@@ -49,7 +50,7 @@ function SortMenu() {
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.14 }}
           >
-            <div className="hud-label px-2 pb-1 pt-1">Sort by</div>
+            <div className="hud-label px-2 pb-1 pt-1">{msg("Sort by")}</div>
             {SORTS.map(([field, label]) => (
               <button
                 key={field}
@@ -60,7 +61,7 @@ function SortMenu() {
                   setOpen(false);
                 }}
               >
-                <IconSort size={14} className="text-muted" /> {label}
+                <IconSort size={14} className="text-muted" /> {msg(label)}
               </button>
             ))}
             <div className="my-1 h-px bg-line" />
@@ -70,7 +71,7 @@ function SortMenu() {
                 setOpen(false);
               }}
             >
-              <IconShuffle size={14} className="text-muted" /> Shuffle
+              <IconShuffle size={14} className="text-muted" /> {msg("Shuffle")}
             </button>
           </motion.div>
         )}
@@ -106,33 +107,32 @@ export function Lobby({ dragging }: { dragging: boolean }) {
   });
 
   return (
-    <section className="panel flex min-h-0 flex-1 flex-col p-4" style={{ "--accent": "rgb(255 154 31 / 0.7)" } as React.CSSProperties} aria-label="Lobby">
+    <section className="panel flex min-h-0 flex-1 flex-col p-4" style={{ "--accent": "rgb(255 154 31 / 0.7)" } as React.CSSProperties} aria-label={msg("Lobby")}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="hud-label">Player pool</div>
           <h2 className="title-skew text-[28px] leading-none">
-            Lobby <AnimatedNumber value={S.lobby.length} className="text-brand" />
+            {msg("Lobby")} <AnimatedNumber value={S.lobby.length} className="text-brand" />
           </h2>
         </div>
         <div className="flex items-center">
-          <Tip label="Import players">
-            <button className="icon-btn" aria-label="Import players" onClick={() => openDialog({ kind: "import" })}>
+          <Tip label={msg("Import players")}>
+            <button className="icon-btn" aria-label={msg("Import players")} onClick={() => openDialog({ kind: "import" })}>
               <IconUpload size={17} />
             </button>
           </Tip>
-          <Tip label="Export players">
-            <button className="icon-btn" aria-label="Export players" onClick={() => openDialog({ kind: "exportLobby" })}>
+          <Tip label={msg("Export players")}>
+            <button className="icon-btn" aria-label={msg("Export players")} onClick={() => openDialog({ kind: "exportLobby" })}>
               <IconDownload size={17} />
             </button>
           </Tip>
           <SortMenu />
-          <Tip label="Delete everyone in the lobby">
+          <Tip label={msg("Delete everyone in the lobby")}>
             <button
               className="icon-btn hover:!text-danger"
-              aria-label="Delete all lobby players"
+              aria-label={msg("Delete all lobby players")}
               disabled={S.lobby.length == 0}
               onClick={() =>
-                confirmAction("Clear lobby", `Permanently delete all ${S.lobby.length} players in the lobby? Players in teams stay.`, "Delete all", () => runAndRender(() => A.clear_lobby()), true)
+                confirmAction(msg("Clear lobby"), msg("Permanently delete all {count} players in the lobby? Players in teams stay.", { count: S.lobby.length }), msg("Delete all"), () => runAndRender(() => A.clear_lobby()), true)
               }
             >
               <IconTrash size={17} />
@@ -144,19 +144,19 @@ export function Lobby({ dragging }: { dragging: boolean }) {
       <div className="mt-3 flex items-center gap-2 border-y border-line py-2">
         <IconUsers size={16} className="text-ok" />
         <span className="text-[13px] text-muted">
-          <b className="font-display text-[15px] text-text">{S.checkin_list.size}</b> checked in
+          {msg("Checked in: {count}", { count: S.checkin_list.size })}
         </span>
         <div className="ml-auto flex gap-1">
           <button className="btn btn-sm" onClick={() => openDialog({ kind: "checkin" })}>
-            <IconCheck size={14} /> Check-in
+            <IconCheck size={14} /> {msg("Check-in")}
           </button>
-          <Tip label="Clear all check-in marks">
+          <Tip label={msg("Clear all check-in marks")}>
             <button
               className="btn btn-sm btn-ghost"
               disabled={S.checkin_list.size == 0}
-              onClick={() => confirmAction("Reset check-in", "Clear all check-in marks?", "Reset", () => runAndRender(() => A.reset_checkin()))}
+              onClick={() => confirmAction(msg("Reset check-in"), msg("Clear all check-in marks?"), msg("Reset"), () => runAndRender(() => A.reset_checkin()))}
             >
-              Reset
+              {msg("Reset")}
             </button>
           </Tip>
         </div>
@@ -166,14 +166,14 @@ export function Lobby({ dragging }: { dragging: boolean }) {
         <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
         <input
           className="field !h-9 !pl-9 !pr-9 !text-[14px]"
-          placeholder="Filter by name or BattleTag"
+          placeholder={msg("Filter by name or BattleTag")}
           value={filterInput}
           onChange={(e) => setFilterInput(e.target.value)}
-          aria-label="Filter lobby"
+          aria-label={msg("Filter lobby")}
           style={filter ? { borderColor: "rgb(255 154 31 / 0.6)" } : undefined}
         />
         {filterInput && (
-          <button className="icon-btn absolute right-1 top-1/2 !h-7 !w-7 -translate-y-1/2" aria-label="Clear filter" onClick={() => setFilterInput("")}>
+          <button className="icon-btn absolute right-1 top-1/2 !h-7 !w-7 -translate-y-1/2" aria-label={msg("Clear filter")} onClick={() => setFilterInput("")}>
             <IconX size={14} />
           </button>
         )}
@@ -189,12 +189,12 @@ export function Lobby({ dragging }: { dragging: boolean }) {
         {visible.length > 0 && (
           <div className="relative" style={{ height: visible.length * ROW }}>
             {visible.slice(start, end).map((p, i) => (
-              <div key={p.id} className="absolute inset-x-0" style={{ top: (start + i) * ROW }}>
+              <div key={p.id} className="absolute inset-x-0 pb-2" style={{ top: (start + i) * ROW, height: ROW }}>
                 <PlayerCard player={p} srMethod={S.Settings.sr_calc_method} compact animate={false} />
               </div>
             ))}
             {dragIndex >= 0 && (dragIndex < start || dragIndex >= end) && (
-              <div key={visible[dragIndex].id} className="absolute inset-x-0" style={{ top: dragIndex * ROW }}>
+              <div key={visible[dragIndex].id} className="absolute inset-x-0 pb-2" style={{ top: dragIndex * ROW, height: ROW }}>
                 <PlayerCard player={visible[dragIndex]} srMethod={S.Settings.sr_calc_method} compact animate={false} />
               </div>
             )}
@@ -206,23 +206,23 @@ export function Lobby({ dragging }: { dragging: boolean }) {
               <path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="none" stroke="rgb(150 180 255 / .35)" strokeWidth="2" strokeDasharray="6 5" />
               <path d="M32 22v20M22 32h20" stroke="#ff9a1f" strokeWidth="3" strokeLinecap="round" />
             </svg>
-            <div className="font-display text-[18px] font-bold uppercase tracking-[0.08em]">{dragging ? "Drop to bench" : "Lobby is empty"}</div>
+            <div className="font-display text-[18px] font-bold uppercase tracking-[0.08em]">{dragging ? msg("Drop to bench") : msg("Lobby is empty")}</div>
             <p className="max-w-[240px] text-[14px] leading-snug text-muted">
-              {dragging ? "Release here to send the player back to the lobby." : "Add a BattleTag at the top, or import a list you already have."}
+              {dragging ? msg("Release here to send the player back to the lobby.") : msg("Add a BattleTag at the top, or import a list you already have.")}
             </p>
             {!dragging && (
               <div className="mt-1 flex gap-2">
                 <button className="btn btn-sm" onClick={() => openDialog({ kind: "import" })}>
-                  <IconUpload size={14} /> Import list
+                  <IconUpload size={14} /> {msg("Import list")}
                 </button>
                 <button className="btn btn-sm btn-ghost" onClick={() => openDialog({ kind: "info" })}>
-                  How it works
+                  {msg("How it works")}
                 </button>
               </div>
             )}
           </motion.div>
         )}
-        {S.lobby.length > 0 && visible.length == 0 && <div className="py-6 text-center text-[14px] text-muted">No players match “{filterInput}”.</div>}
+        {S.lobby.length > 0 && visible.length == 0 && <div className="py-6 text-center text-[14px] text-muted">{msg("No players match “{query}”", { query: filterInput })}</div>}
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { roleLabel, tierLabel } from "./i18n";
 import type { SVGProps } from "react";
 import { rank_division, rank_tier, ow_ranks } from "../logic/defines";
 
@@ -8,9 +9,9 @@ export const ROLE_COLORS: Record<string, string> = {
 };
 
 const ROLE_SVG: Record<string, string> = {
-  tank: `<path d="M12 2.2 20.5 5v6.3c0 5-3.6 9-8.5 10.5C7.1 20.3 3.5 16.3 3.5 11.3V5Z" fill="currentColor" opacity=".22"/><path d="M12 2.2 20.5 5v6.3c0 5-3.6 9-8.5 10.5C7.1 20.3 3.5 16.3 3.5 11.3V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6.5v11M8 9.5h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
-  dps: `<circle cx="12" cy="12" r="7.2" fill="currentColor" opacity=".18"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 1.8v5M12 17.2v5M1.8 12h5M17.2 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/>`,
-  support: `<path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" fill="currentColor" opacity=".2"/><path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 7.2v9.6M7.2 12h9.6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`,
+  tank: `<path fill="currentColor" d="M12 1.5 21.5 5v6c0 5.3-3.8 9.3-9.5 12-5.7-2.7-9.5-6.7-9.5-12V5Z"/>`,
+  dps: `<path fill="currentColor" d="M2 8l2.5-4L7 8v9H2ZM9.5 6 12 2l2.5 4v11h-5ZM17 8l2.5-4L22 8v9h-5ZM2 19h5v3H2ZM9.5 19h5v3h-5ZM17 19h5v3h-5Z"/>`,
+  support: `<path fill="currentColor" d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5Z"/>`,
 };
 
 export function roleSvgString(role: string, size: number, color = ROLE_COLORS[role] ?? "#fff") {
@@ -26,7 +27,7 @@ export function RoleIcon({ role, size = 18, className, color, title }: { role: s
       className={className}
       style={{ color: color ?? ROLE_COLORS[role] }}
       role="img"
-      aria-label={title ?? role}
+      aria-label={title ?? roleLabel(role)}
       dangerouslySetInnerHTML={{ __html: (title ? `<title>${title}</title>` : "") + (ROLE_SVG[role] ?? "") }}
     />
   );
@@ -86,7 +87,7 @@ export function RankBadge({ sr, size = 34, showDivision = true, className }: { s
       viewBox="-2 -4 68 70"
       className={className}
       role="img"
-      aria-label={tier.title}
+      aria-label={tierLabel(tier.title)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -131,6 +132,7 @@ export const IconUpload = make(`<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>`);
 export const IconDownload = make(`<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>`);
 export const IconCheck = make(`<path d="M5 12.5 10 17.5 19 7"/>`);
 export const IconPin = make(`<path d="M9 3h6l-1 6 4 4H6l4-4ZM12 13v8"/>`);
+export const IconBroadcast = make(`<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>`);
 export const IconSearch = make(`<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>`);
 export const IconArrowUp = make(`<path d="M12 19V5M6 11l6-6 6 6"/>`);
 export const IconArrowDown = make(`<path d="M12 5v14M6 13l6 6 6-6"/>`);

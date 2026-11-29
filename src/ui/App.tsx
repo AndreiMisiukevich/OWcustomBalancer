@@ -1,3 +1,4 @@
+import { msg, roleLabel } from "./i18n";
 import {
   DndContext,
   DragOverlay,
@@ -22,7 +23,7 @@ import { Backdrop, Footer, Header, StatsHud, Toasts } from "./Chrome";
 import { Core } from "./Core";
 import { IconTrash, RankDefs } from "./icons";
 import { Lobby } from "./Lobby";
-import { CardBody } from "./PlayerCard";
+import { CardBody, cardRoleStyle } from "./PlayerCard";
 import { highlight, rerender, toast, ui, useApp } from "./store";
 import { TeamPanel } from "./Team";
 import { isBalancing } from "./controller";
@@ -50,7 +51,7 @@ function TrashZone() {
         exit={{ y: 40 }}
         transition={{ type: "spring", stiffness: 400, damping: 30 }}
       >
-        <IconTrash size={22} /> Drop to delete player
+        <IconTrash size={22} /> {msg("Drop to delete player")}
       </motion.div>
     </motion.div>
   );
@@ -60,8 +61,8 @@ function DebugPanel() {
   const [n, setN] = useState(12);
   return (
     <div className="panel fixed bottom-4 left-4 z-30 flex items-center gap-2 p-2" style={{ "--cut": "8px" } as React.CSSProperties}>
-      <span className="hud-label">Debug</span>
-      <input className="field !h-8 !w-16 !px-2" type="number" min={1} max={10000} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label="Number of test players" />
+      <span className="hud-label">{msg("Debug")}</span>
+      <input className="field !h-8 !w-16 !px-2" type="number" min={1} max={10000} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label={msg("Number of test players")} />
       <button
         className="btn btn-sm"
         onClick={() => {
@@ -70,7 +71,7 @@ function DebugPanel() {
           highlight(added);
         }}
       >
-        Add test players
+        {msg("Add test players")}
       </button>
     </div>
   );
@@ -82,17 +83,18 @@ const nameOf = (id: string | number) => {
 };
 const targetName = (id: string | number) => {
   const s = String(id);
-  if (s == "trash") return "delete zone";
+  if (s == "trash") return msg("delete zone");
   if (s.startsWith("player:")) return nameOf(s.slice(7));
-  if (s == "empty:lobby") return "lobby";
+  if (s == "empty:lobby") return msg("Lobby");
   const [, container, role] = s.split(":");
-  return `${container == "team1" ? "team 1" : "team 2"}${role ? " " + role : ""} slot`;
+  const team = msg("Team {number}", { number: container === "team1" ? 1 : 2 });
+  return role ? msg("{role} slot in {team}", { team, role: roleLabel(role) }) : msg("Slot in {team}", { team });
 };
 const announcements: Announcements = {
-  onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}`,
-  onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} is over ${targetName(over.id)}` : `${nameOf(active.id)} is not over a drop target`),
-  onDragEnd: ({ active, over }) => (over ? `${nameOf(active.id)} dropped on ${targetName(over.id)}` : `${nameOf(active.id)} dropped`),
-  onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} cancelled`,
+  onDragStart: ({ active }) => msg("Picked up {name}", { name: nameOf(active.id) }),
+  onDragOver: ({ active, over }) => (over ? msg("{name} is over {target}", { name: nameOf(active.id), target: targetName(over.id) }) : msg("{name} is not over a drop target", { name: nameOf(active.id) })),
+  onDragEnd: ({ active, over }) => (over ? msg("{name} dropped on {target}", { name: nameOf(active.id), target: targetName(over.id) }) : msg("{name} dropped", { name: nameOf(active.id) })),
+  onDragCancel: ({ active }) => msg("Moving {name} cancelled", { name: nameOf(active.id) }),
 };
 
 const enter = (delay: number) => ({
@@ -109,7 +111,7 @@ const debug = new URLSearchParams(location.search).has("debug");
 
 export function App() {
   useApp();
-  const [active, setActive] = useState<Player | null>(null);
+  const [active, setActive] = useState<{ player: Player; slotClass?: string } | null>(null);
   useEffect(() => {
     const prefetch = () => void loadDialogs();
     if ("requestIdleCallback" in window) {
@@ -127,7 +129,7 @@ export function App() {
   const onDragStart = (e: DragStartEvent) => {
     hoverEnd();
     const player = (e.active.data.current?.player as Player) ?? null;
-    setActive(player);
+    setActive(player ? { player, slotClass: e.active.data.current?.slotClass } : null);
     ui.dragging = true;
     ui.dragPlayer = player;
     rerender();
@@ -141,7 +143,7 @@ export function App() {
       const target = toTarget(String(e.over.id));
       if (target) {
         const r = A.player_drop(player.id, target);
-        if (r == "removed") toast(`${player.display_name || player.id} deleted`, "info", 2500);
+        if (r == "removed") toast(msg("{name} deleted", { name: player.display_name || player.id }), "info", 2500);
       }
     }
     rerender();
@@ -153,7 +155,7 @@ export function App() {
       collisionDetection={collision}
       accessibility={{
         announcements,
-        screenReaderInstructions: { draggable: "Press Enter to move this player to a free team slot or back to the lobby. Press E to edit the player." },
+        screenReaderInstructions: { draggable: msg("Press Enter to move this player to a free team slot or back to the lobby. Press E to edit the player.") },
       }}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
@@ -169,7 +171,7 @@ export function App() {
       <div className="relative z-10 flex min-h-screen flex-col xl:h-screen xl:min-h-[600px]">
         <Header />
         <LayoutGroup>
-          <main className="mx-auto grid w-full max-w-[1600px] gap-4 px-4 pb-3 sm:px-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] xl:grid-rows-1">
+          <main className="mx-auto grid w-full max-w-[1600px] gap-4 px-4 pb-3 sm:px-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:grid-cols-[clamp(300px,23vw,360px)_minmax(0,1fr)] xl:grid-rows-1">
             <motion.div {...enter(0.05)} className="order-2 flex min-h-[420px] flex-col xl:order-1 xl:h-full xl:min-h-0">
               <Lobby dragging={ui.dragging} />
             </motion.div>
@@ -190,8 +192,8 @@ export function App() {
       </div>
       <DragOverlay dropAnimation={null}>
         {active ? (
-          <div className="pcard pcard-overlay" style={{ "--tint": "255 154 31" } as React.CSSProperties}>
-            <CardBody player={active} srMethod={S.Settings.sr_calc_method} />
+          <div className="pcard pcard-overlay" style={cardRoleStyle(active.player, active.slotClass)}>
+            <CardBody player={active.player} slotClass={active.slotClass} srMethod={S.Settings.sr_calc_method} />
           </div>
         ) : null}
       </DragOverlay>

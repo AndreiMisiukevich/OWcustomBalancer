@@ -11,10 +11,12 @@ import { App } from "./ui/App";
 import { initController } from "./ui/controller";
 import { CrashScreen, ErrorBoundary } from "./ui/ErrorBoundary";
 import { toast } from "./ui/store";
+import { initLanguage, msg } from "./ui/i18n";
 
 const root = createRoot(document.getElementById("root")!);
 
 try {
+  initLanguage();
   initController();
   root.render(
     <StrictMode>
@@ -24,7 +26,7 @@ try {
     </StrictMode>,
   );
   if (storage_errors.length) {
-    toast(`Some saved data could not be read and was reset: ${storage_errors.join(", ")}`, "warn", 8000);
+    toast(msg("Some saved data could not be read and was reset: {keys}", { keys: storage_errors.join(", ") }), "warn", 8000);
   }
 } catch (error) {
   root.render(<CrashScreen error={error} />);

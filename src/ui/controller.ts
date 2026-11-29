@@ -1,3 +1,4 @@
+import { errorLabel, msg } from "./i18n";
 import * as A from "../logic/actions";
 import { find_player_by_id, format_player_name } from "../logic/common";
 import { save_players_list } from "../logic/importExport";
@@ -41,7 +42,7 @@ export function onWorkerMessage(e: { data: unknown }) {
     pendingRequest = null;
     ui.balance = { phase: "idle", progress: 0, visible: false };
     rerender();
-    toast("Teams changed while balancing. Press Balance again.", "warn");
+    toast(msg("Teams changed while balancing. Press Balance again."), "warn");
     return;
   }
   if (type == "progress") {
@@ -72,7 +73,7 @@ export function onWorkerMessage(e: { data: unknown }) {
     ui.balance = { phase: "idle", progress: 0, visible: false };
     rerender();
     const partial = /reading 'classes'/.test(String(payload));
-    toast(partial ? "Role lock needs both teams full. Fill the empty slots or switch role lock off." : "Balancer error: " + payload, "error", 6000);
+    toast(partial ? msg("Role lock needs both teams full. Fill the empty slots or switch role lock off.") : msg("Balancer error: {detail}", { detail: String(payload) }), "error", 6000);
   }
 }
 
@@ -124,9 +125,8 @@ function drawStatus() {
   rerender();
 }
 
-function logError(msg: string) {
-  ui.stats.log = (ui.stats.log + "\n" + msg).trim();
-  ui.stats.errors = ui.stats.log.split("\n").length;
+function logError(playerId: string, message: string) {
+  ui.stats.log.push({ playerId, message });
   rerender();
 }
 
@@ -154,7 +154,7 @@ export function initController() {
       ui.adding = false;
       ui.addReset++;
       highlight([player_id]);
-      toast(`${adding.display_name} added`, "ok", 2200);
+      toast(msg("{name} added", { name: adding.display_name }), "ok", 2200);
       return;
     }
     const edited = editedPlayer();
@@ -168,14 +168,14 @@ export function initController() {
     }
   };
 
-  StatsUpdater.onError = (player_id: string, msg: string, is_changed: boolean) => {
-    logError(player_id + ": " + msg);
+  StatsUpdater.onError = (player_id: string, detail: string, is_changed: boolean) => {
+    logError(player_id, detail);
     const adding = A.runtime.player_being_added;
     if (adding !== undefined && adding.id == player_id) {
       A.runtime.player_being_added = undefined;
       ui.adding = false;
       rerender();
-      confirmAction("Can't get player stats", `${msg}. Add ${format_player_name(player_id) || player_id} manually?`, "Add manually", () => {
+      confirmAction(msg("Can't get player stats"), msg("{reason}. Add {name} manually?", { reason: errorLabel(detail), name: format_player_name(player_id) || player_id }), msg("Add manually"), () => {
         const p = A.add_player_manually(player_id);
         ui.addReset++;
         highlight([player_id]);
@@ -185,17 +185,17 @@ export function initController() {
     const edited = editedPlayer();
     if (edited && edited.id == player_id) {
       ui.stats.editorLoading = false;
-      ui.stats.editorResult = msg;
+      ui.stats.editorMessages = [detail];
       rerender();
     }
     if (is_changed) save_players_list();
   };
 
-  StatsUpdater.onWarning = (player_id: string, msg: string) => {
-    logError(player_id + ": " + msg);
+  StatsUpdater.onWarning = (player_id: string, detail: string) => {
+    logError(player_id, detail);
     const edited = editedPlayer();
     if (edited && edited.id == player_id) {
-      ui.stats.editorResult += msg;
+      ui.stats.editorMessages.push(detail);
       rerender();
     }
   };
@@ -204,9 +204,9 @@ export function initController() {
 export function addPlayer(raw: string) {
   const r = A.add_player_start(raw);
   if (r.status == "empty") {
-    toast("Enter a BattleTag, e.g. Name#1234", "warn");
+    toast(msg("Enter a BattleTag, e.g. Name#1234"), "warn");
   } else if (r.status == "duplicate") {
-    toast("Player already added", "warn");
+    toast(msg("Player already added"), "warn");
     highlight([r.id]);
   } else {
     ui.adding = true;
@@ -225,32 +225,31 @@ export function stopStatsUpdate() {
 }
 
 export function clearStatsLog() {
-  ui.stats.log = "";
-  ui.stats.errors = 0;
+  ui.stats.log = [];
   closeDialog();
 }
 
 export function updatePlayerNow(player: Player) {
   A.update_player_stats_now(player);
   ui.stats.editorLoading = true;
-  ui.stats.editorResult = "";
+  ui.stats.editorMessages = [];
   rerender();
 }
 
 export function recordMatch() {
   const r = record_match();
   if (!r.ok) {
-    toast(r.reason, "warn");
+    toast(errorLabel(r.reason), "warn");
     return;
   }
   ui.lastRecordAt = Date.now();
   const names = r.off.map((p) => p.display_name || p.id);
-  toast(names.length ? `Match ${r.matches} recorded. Off-role: ${names.join(", ")}` : `Match ${r.matches} recorded. Everyone was on their main role.`, "ok", 5000);
+  toast(names.length ? msg("Match {number} recorded. Off-role: {names}", { number: r.matches, names: names.join(", ") }) : msg("Match {number} recorded. Everyone was on their main role.", { number: r.matches }), "ok", 5000);
   rerender();
 }
 
 export function undoRecordedMatch() {
-  if (undo_last_match()) toast("Last recorded match removed", "info");
+  if (undo_last_match()) toast(msg("Last recorded match removed"), "info");
   ui.lastRecordAt = 0;
   rerender();
 }
@@ -258,7 +257,7 @@ export function undoRecordedMatch() {
 export function moveByDoubleClick(id: string) {
   if (isBalancing()) return;
   const r = A.player_dblclick(id);
-  if (r == "full") toast("Teams are full", "warn");
+  if (r == "full") toast(msg("Teams are full"), "warn");
   rerender();
 }
 
