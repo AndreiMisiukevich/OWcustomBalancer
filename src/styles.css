@@ -850,12 +850,6 @@ input[type="range"].range::-webkit-slider-thumb {
   transform: scale(1.04);
 }
 
-.scan {
-  background: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px);
-}
-
-
-
 .ring-busy {
   animation: spin 2.4s linear infinite;
   transform-origin: center;

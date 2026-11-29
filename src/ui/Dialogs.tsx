@@ -1053,8 +1053,16 @@ export function BalanceOverlay() {
   return (
     <AnimatePresence>
       {b.visible && (
-        <motion.div className="modal-backdrop scan grid place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div className="flex flex-col items-center text-center" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 1.05, opacity: 0 }}>
+        <motion.div className="modal-backdrop flex flex-col overflow-y-auto p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="balance-status-title"
+            className="panel m-auto flex w-full max-w-md shrink-0 flex-col items-center bg-ink-850 px-5 py-6 text-center"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 1.05, opacity: 0 }}
+          >
             <div className="relative grid h-[200px] w-[200px] place-items-center">
               <svg width="200" height="200" viewBox="0 0 200 200" className="absolute inset-0" aria-hidden="true">
                 <defs>
@@ -1077,17 +1085,17 @@ export function BalanceOverlay() {
                   transform="rotate(-90 100 100)"
                   style={{ transition: "stroke-dashoffset .3s" }}
                 />
-                <g className="ring-busy" style={{ transformOrigin: "100px 100px" }}>
+                <g className={b.phase == "running" ? "ring-busy" : undefined}>
                   <circle cx="100" cy="100" r="72" fill="none" stroke="rgb(255 255 255 / .25)" strokeWidth="1.5" strokeDasharray="10 16" />
                 </g>
               </svg>
               {b.phase == "running" ? (
                 <div>
                   <div className="font-display text-[48px] font-extrabold leading-none">{b.progress}%</div>
-                  <div className="hud-label mt-1">{msg("Searching")}</div>
+                  <div id="balance-status-title" className="hud-label mt-1">{msg("Searching")}</div>
                 </div>
               ) : (
-                <div className="font-display text-[22px] font-extrabold uppercase leading-tight text-danger">{msg("No balance found")}</div>
+                <div id="balance-status-title" className="font-display text-[22px] font-extrabold uppercase leading-tight text-danger">{msg("No balance found")}</div>
               )}
             </div>
             {b.phase == "running" ? (
