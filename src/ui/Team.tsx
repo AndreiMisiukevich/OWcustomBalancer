@@ -54,7 +54,7 @@ export function TeamPanel({ team }: { team: 1 | 2 }) {
   const method = S.Settings.sr_calc_method;
   const full = teamSize > 0 && count >= teamSize;
   const dragged = ui.dragPlayer;
-  const fits = (role?: string) => (dragged ? (role ? dragged.classes.includes(role) : true) : false);
+  const fits = (role?: string) => !!dragged && (!role || !!dragged.flex || dragged.classes.includes(role));
 
   return (
     <section

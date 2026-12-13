@@ -1,6 +1,6 @@
 import { errorLabel, msg } from "./i18n";
 import * as A from "../logic/actions";
-import { find_player_by_id, format_player_name } from "../logic/common";
+import { find_player_by_id, format_player_name, get_player_sr } from "../logic/common";
 import { save_players_list } from "../logic/importExport";
 import { record_match, undo_last_match } from "../logic/offrole";
 import { StatsUpdater, StatsUpdaterState } from "../logic/statsUpdater";
@@ -11,8 +11,8 @@ let worker: Worker | null = null;
 let balanceShowTimer: ReturnType<typeof setTimeout> | undefined;
 let pendingRequest: string | null = null;
 
-function requestKey() {
-  return A.collect_balance_players()
+function requestKey(players = A.collect_balance_players()) {
+  return players
     .map((p) => p.id)
     .sort()
     .join("\n");
@@ -77,10 +77,10 @@ export function onWorkerMessage(e: { data: unknown }) {
   }
 }
 
-export function startBalanceRequest() {
-  pendingRequest = requestKey();
+export function startBalanceRequest(players = A.collect_balance_players()) {
+  pendingRequest = requestKey(players);
   ui.balance = { phase: "running", progress: 0, visible: false };
-  return A.collect_balance_players();
+  return players.map(A.player_for_balance);
 }
 
 export function isBalancing() {
@@ -89,8 +89,15 @@ export function isBalancing() {
 
 export function balanceTeams() {
   if (isBalancing()) return;
+  const active = A.collect_balance_players();
+  // A stats refresh or imported profile may have removed the last known rank.
+  const unrated = active.find((p) => p.flex && !get_player_sr(p, "max"));
+  if (unrated) {
+    toast(msg("Set at least one rank for {name} to use Flex.", { name: unrated.display_name || unrated.id }), "warn");
+    return;
+  }
   if (!worker) createWorker();
-  const players = startBalanceRequest();
+  const players = startBalanceRequest(active);
   worker!.postMessage(["settings", A.build_balancer_settings()]);
   worker!.postMessage(["balance", players]);
   clearTimeout(balanceShowTimer);

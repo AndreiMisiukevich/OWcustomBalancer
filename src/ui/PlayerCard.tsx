@@ -22,11 +22,13 @@ interface CardProps {
 const pop = { initial: { scale: 0, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { type: "spring" as const, stiffness: 600, damping: 18 } };
 
 export function cardRoleStyle(player: Player, slotClass?: string) {
-  return { "--role": ROLE_COLORS[slotClass ?? player.classes[0]] } as React.CSSProperties;
+  const color = !slotClass && player.flex ? "#c4adff" : ROLE_COLORS[slotClass ?? player.classes[0]];
+  return { "--role": color } as React.CSSProperties;
 }
 
 export function CardBody({ player, srMethod, slotClass, compact }: CardProps) {
   const sr = get_player_sr(player, slotClass ?? srMethod);
+  const estimated = player.flex && slotClass && sr > 0 && !player.sr_by_class[slotClass];
   const nickname = player.display_name.trim() || player.id.replace(/[-#]\d+$/, "");
   const checked = !slotClass && S.checkin_list.has(player.id);
   const pinned = S.pinned_players.has(player.id);
@@ -66,15 +68,19 @@ export function CardBody({ player, srMethod, slotClass, compact }: CardProps) {
           )}
         </div>
         <div className="mt-1 flex items-center gap-2 leading-none">
-          <span className={"sr-num text-[14px] text-text" + (player.se === true ? " sr-edited" : "")}>{sr}</span>
+          <span className={"sr-num text-[14px] text-text" + (player.se === true ? " sr-edited" : "")}>{estimated && "≈"}{sr}</span>
           <span className="truncate text-[13px] text-muted">{rankLabel(sr)}</span>
         </div>
       </div>
-      <div className={"roles flex shrink-0 items-center gap-1" + (player.ce === true ? " roles-edited" : "")}>
-        {player.classes.map((c, i) => (
-          <RoleIcon key={c} role={c} size={i == 0 ? 20 : 16} className={i == 0 ? "" : "opacity-85"} />
-        ))}
-      </div>
+      {player.flex ? (
+        <span className="chip shrink-0 text-[#d6c6ff]" title={msg("Flex · any role")}>FLEX</span>
+      ) : (
+        <div className={"roles flex shrink-0 items-center gap-1" + (player.ce === true ? " roles-edited" : "")}>
+          {player.classes.map((c, i) => (
+            <RoleIcon key={c} role={c} size={i == 0 ? 20 : 16} className={i == 0 ? "" : "opacity-85"} />
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -120,7 +126,7 @@ export function PlayerCard({ player, srMethod, slotClass, compact, animate = tru
       style={cardRoleStyle(player, slotClass)}
       {...attributes}
       {...listeners}
-      aria-label={`${player.display_name || player.id}, ${rankLabel(get_player_sr(player, slotClass ?? srMethod))}`}
+      aria-label={`${player.display_name || player.id}, ${rankLabel(get_player_sr(player, slotClass ?? srMethod))}${player.flex ? ", " + msg("Flex · any role") : ""}`}
       onMouseEnter={(e) => {
         if (!ui.dragging) hoverStart(player, e.currentTarget);
       }}

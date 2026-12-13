@@ -283,6 +283,15 @@ var Balancer = {
 		var target_players_combinations = factorial(this.team_size*2) / ( factorial(this.team_size) * factorial(this.team_size) );
 		this.debugMsg( "target_players_combinations = "+target_players_combinations );
 		var previous_progress = 0;
+
+		// With Flex, random variation must cost less than sending one more
+		// regular player to a second role. Keep the configured SR trade-off.
+		var tolerance = this.OF_thresold;
+		if ( this.balance_priority_rolelock > 0 && this.players.some(p => p.flex === true)
+				&& this.players.some(p => !p.flex && p.classes.length > 1) ) {
+			var one_offrole = this.calcObjectiveFunctionValueRoleLock( 0, 10, 0 );
+			tolerance = Math.min( tolerance, Math.max(0, one_offrole - 0.1) );
+		}
 		
 		// iterate through all possible player and class combinations and calc objective function (OF)
 		// best balanced combinations are with minimum OF value, 0 = perfect
@@ -321,7 +330,7 @@ var Balancer = {
 					// calc objective function
 					var OF_current = this.calcObjectiveFunctionRoleLock();
 					
-					if ( (OF_current-this.OF_min) > this.OF_thresold ) {
+					if ( (OF_current-this.OF_min) > tolerance ) {
 						// trash combination, do not save
 						continue;
 					}
@@ -356,7 +365,7 @@ var Balancer = {
 		this.debugMsg( "best combinations:", 1 );		
 		this.balanced_combinations = [];
 		for (var [mask_string, OF_value] of this.combinations) {
-			if ( (OF_value-this.OF_min) <= this.OF_thresold ) {
+			if ( (OF_value-this.OF_min) <= tolerance ) {
 				this.balanced_combinations.push( mask_string );
 				
 				// dbg info
@@ -601,6 +610,9 @@ var Balancer = {
 	
 	// calculates player SR with adjusment by class (if enabled)
 	calcPlayerSRClassic: function ( player ) {
+		if ( player.flex === true ) {
+			return player.flex_sr;
+		}
 		var player_sr = get_player_sr( player, this.classic_sr_calc_method );
 		if ( this.adjust_sr ) {
 			if ( player.classes !== undefined ) {
@@ -641,7 +653,9 @@ var Balancer = {
 			}
 			
 			for( let player of teams[t]) {
-				if ( player.classes.length == 2 ) {
+				if ( player.flex === true ) {
+					for ( let role of class_names ) current_class_count[role] += 1 / class_names.length;
+				} else if ( player.classes.length == 2 ) {
 					current_class_count[player.classes[0]] += 2/3;
 					current_class_count[player.classes[1]] += 1/3;
 				} else if ( player.classes.length == 1 ) {
@@ -806,6 +820,9 @@ var Balancer = {
 	},
 	
 	offroleWeight: function( player_struct ) {
+		if ( player_struct.flex === true ) {
+			return 0;
+		}
 		if ( this.offrole_rotation == 0 ) {
 			return 1;
 		}

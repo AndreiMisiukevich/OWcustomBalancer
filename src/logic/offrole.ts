@@ -33,7 +33,7 @@ export function offrole_history(now = Date.now()): Record<string, number> {
 }
 
 export function is_offrole(player: Player, slot_class: string | undefined) {
-  return slot_class !== undefined && player.classes[0] !== slot_class;
+  return !player.flex && slot_class !== undefined && player.classes[0] !== slot_class;
 }
 
 export function current_offrole_players(): Player[] {

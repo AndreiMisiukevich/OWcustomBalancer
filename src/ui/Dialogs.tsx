@@ -318,6 +318,8 @@ function RankPicker({ sr, onChange }: { sr: number; onChange: (sr: number) => vo
 function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) {
   const [name, setName] = useState(player.display_name);
   const [rows, setRows] = useState(() => A.edit_dialog_rows(player));
+  const [flex, setFlex] = useState(player.flex === true);
+  const needsRank = flex && !rows.some((row) => row.sr > 0);
   const [pinned, setPinned] = useState(S.pinned_players.has(player.id));
   const [checkin, setCheckin] = useState(S.checkin_list.has(player.id));
   const [, force] = useState(0);
@@ -325,6 +327,7 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
   useEffect(() => {
     setName(player.display_name);
     setRows(A.edit_dialog_rows(player));
+    setFlex(player.flex === true);
     setPinned(S.pinned_players.has(player.id));
     setCheckin(S.checkin_list.has(player.id));
   }, [nonce, player]);
@@ -342,7 +345,7 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
     rerender();
   };
   const ok = () => {
-    A.edit_player_ok(player, { display_name: name, rows, pinned, checkin });
+    A.edit_player_ok(player, { display_name: name, rows, flex, pinned, checkin });
     closeDialog();
   };
   const careerUrl = `https://overwatch.blizzard.com/en-us/career/${encodeURIComponent(player.id)}/`;
@@ -369,7 +372,7 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
           <button className="btn btn-ghost" onClick={closeDialog}>
             {msg("Cancel")}
           </button>
-          <button className="btn btn-primary" onClick={ok}>
+          <button className="btn btn-primary" onClick={ok} disabled={needsRank}>
             {msg("Save")}
           </button>
         </>
@@ -401,9 +404,12 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
         </Field>
       </div>
 
-      <div className="mt-5 flex items-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="hud-label">{msg("Roles & ranks")}</span>
-        <span className="text-[12px] text-faint">{msg("top row = main role · unchecked roles are ignored by the balancer")}</span>
+        <label className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold">
+          <input type="checkbox" className="h-4 w-4 accent-[#ff9a1f]" checked={flex} onChange={(e) => setFlex(e.target.checked)} />
+          {msg("Flex · any role")}
+        </label>
         <span className="ml-auto flex gap-1.5">
           {player.se === true && (
             <button className="chip !h-5 !text-[11px] text-brand-2" title={msg("SR was edited manually. Click to allow stats updates.")} onClick={() => clearMark("se")}>
@@ -417,19 +423,27 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
           )}
         </span>
       </div>
+      <p className={"mt-1 text-[13px] " + (needsRank ? "text-brand-2" : "text-muted")} aria-live="polite">
+        {needsRank
+          ? msg("Set a rank for at least one role to use Flex.")
+          : flex
+            ? msg("All roles count as main. Missing SR uses the average of known ranks (≈).")
+            : msg("top row = main role · unchecked roles are ignored by the balancer")}
+      </p>
       <div className="mt-2 flex flex-col gap-1.5">
         <AnimatePresence initial={false}>
           {rows.map((row, i) => (
             <motion.div
               layout
               key={row.class_name}
-              className={"flex flex-wrap items-center gap-x-3 gap-y-2 border border-line bg-ink-900/60 px-3 py-2 transition-opacity" + (row.enabled ? "" : " opacity-45")}
+              className={"flex flex-wrap items-center gap-x-3 gap-y-2 border border-line bg-ink-900/60 px-3 py-2 transition-opacity" + (flex || row.enabled ? "" : " opacity-45")}
               style={{ clipPath: "polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)" }}
             >
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-[#ff9a1f]"
-                checked={row.enabled}
+                checked={flex || row.enabled}
+                disabled={flex}
                 aria-label={msg("Use {role} role", { role: roleLabel(row.class_name) })}
                 onChange={(e) => setRows(rows.map((r, k) => (k == i ? { ...r, enabled: e.target.checked } : r)))}
               />
@@ -448,7 +462,7 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
                 onChange={(e) => setRows(rows.map((r, k) => (k == i ? { ...r, sr: clampSr(e.target.value) } : r)))}
               />
               <span className="w-[70px] text-[12px] text-faint">{player.playtime_by_class[row.class_name] ?? 0} {msg("hrs")}</span>
-              <span className="ml-auto flex">
+              <span className="ml-auto flex" hidden={flex}>
                 <button className="icon-btn !h-7 !w-7" aria-label={msg("Move role up")} onClick={() => move(i, -1)} disabled={i == 0}>
                   <IconArrowUp size={14} />
                 </button>
@@ -930,7 +944,8 @@ function guideSteps(): { title: string; body: React.ReactNode }[] {
       title: msg("Edit a player"),
       body: (
         <>
-          {msg("Right-click a card (or focus it and press")} <b>E</b>{msg(") to set rank and division per role, reorder roles (top is main), pin the player to their team or mark them checked in. Manually edited values are protected from stats updates until you clear the mark.")}
+          {msg("Right-click a card (or focus it and press")} <b>E</b>{msg(") to set rank and division per role, reorder roles (top is main), pin the player to their team or mark them checked in. Manually edited values are protected from stats updates until you clear the mark.")}{" "}
+          <b>{msg("Flex · any role")}</b> {msg("lets the player fill any slot without recording an off-role. Turn it off to restore their preferences.")}
         </>
       ),
     },
@@ -1034,7 +1049,7 @@ function InfoDialog() {
         {msg("Based on")}{" "}
         <a className="text-t1 hover:underline" href="https://github.com/adminimusRU/OWcustomBalancer" target="_blank" rel="noreferrer">
           OWcustomBalancer
-        </a>{" "}{msg("by adminimusRU (MIT); the balancing algorithm is the original one plus optional off-role rotation and per-role evening. Stats from the")}{" "}
+        </a>{" "}{msg("by adminimusRU (MIT). This version adds Flex, off-role rotation and per-role balancing. Stats from the")}{" "}
         <a className="text-t1 hover:underline" href="https://overfast-api.tekrop.fr" target="_blank" rel="noreferrer">
           OverFast API
         </a>

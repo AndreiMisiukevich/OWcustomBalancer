@@ -9,6 +9,7 @@ import {
   get_default_export_options,
   get_default_settings,
   get_player_index,
+  get_player_sr,
   get_team_size,
   init_team_slots,
   is_role_lock_enabled,
@@ -57,6 +58,7 @@ export interface EditRow {
 export interface EditValues {
   display_name: string;
   rows: EditRow[];
+  flex?: boolean;
   pinned: boolean;
   checkin: boolean;
 }
@@ -244,6 +246,18 @@ export function collect_balance_players(): Player[] {
   return players;
 }
 
+// Expand flex only in the worker request. The controller applies the result
+// using live players, so estimated SR and temporary roles are never saved.
+export function player_for_balance(player: Player) {
+  if (!player.flex) return player;
+  return {
+    ...player,
+    classes: [...class_names],
+    sr_by_class: Object.fromEntries(class_names.map((role) => [role, get_player_sr(player, role)])),
+    flex_sr: get_player_sr(player, S.Settings.sr_calc_method),
+  };
+}
+
 function revive_dates(p: Player): Player {
   if (!(p.last_updated instanceof Date)) p.last_updated = new Date(p.last_updated as unknown as string);
   return p;
@@ -290,33 +304,15 @@ export function edit_dialog_rows(player: Player): EditRow[] {
   }));
 }
 
-export function edit_player_ok(player_struct: Player, values: EditValues) {
-  const new_name = values.display_name;
-  if (player_struct.display_name != new_name) player_struct.ne = true;
-  player_struct.display_name = new_name;
-
-  for (const row of values.rows) {
-    let old_sr = player_struct.sr_by_class[row.class_name];
-    if (old_sr == undefined) old_sr = 0;
-    if (old_sr != Number(row.sr)) {
-      player_struct.se = true;
-      break;
-    }
-  }
-
+function apply_role_edits(player_struct: Player, values: EditValues) {
   const new_classes = values.rows.filter((r) => r.enabled).map((r) => r.class_name);
-  for (let i = 0; i < new_classes.length; i++) {
-    if (player_struct.classes.indexOf(new_classes[i]) != i) {
-      player_struct.ce = true;
-      break;
-    }
-  }
-  for (let i = 0; i < player_struct.classes.length; i++) {
-    if (new_classes.indexOf(player_struct.classes[i]) != i) {
-      player_struct.ce = true;
-      break;
-    }
-  }
+  const rolesChanged = new_classes.length !== player_struct.classes.length ||
+    new_classes.some((role, i) => player_struct.classes[i] !== role);
+  const srChanged = values.rows.some((row) => (player_struct.sr_by_class[row.class_name] ?? 0) != Number(row.sr));
+  // Toggling Flex alone must preserve even sparse profiles from imports and the API.
+  if ((player_struct.flex || values.flex) && !rolesChanged && !srChanged) return;
+  if (rolesChanged) player_struct.ce = true;
+  if (srChanged) player_struct.se = true;
 
   player_struct.sr_by_class = {};
   player_struct.classes = [];
@@ -326,6 +322,15 @@ export function edit_player_ok(player_struct: Player, values: EditValues) {
     player_struct.sr_by_class[row.class_name] = new_sr;
     if (row.enabled && new_sr > 0) player_struct.classes.push(row.class_name);
   }
+}
+
+export function edit_player_ok(player_struct: Player, values: EditValues) {
+  const new_name = values.display_name;
+  if (player_struct.display_name != new_name) player_struct.ne = true;
+  player_struct.display_name = new_name;
+  apply_role_edits(player_struct, values);
+  if (values.flex === true) player_struct.flex = true;
+  if (values.flex === false) delete player_struct.flex;
 
   if (values.pinned) S.pinned_players.add(player_struct.id);
   else S.pinned_players.delete(player_struct.id);
@@ -359,8 +364,15 @@ export function fill_teams() {
         const available_players: Player[] = [];
         for (const player of S.lobby) {
           if (!allowed(player)) continue;
-          if (player.classes[0] !== class_name) continue;
+          if (player.flex || player.classes[0] !== class_name) continue;
           available_players.push(player);
+        }
+        free_slots = pick_random_into(available_players, team_slots[class_name], free_slots);
+        if (free_slots <= 0) continue;
+
+        // Keep flex players available for gaps before moving someone off their main.
+        for (const player of S.lobby) {
+          if (player.flex && allowed(player)) available_players.push(player);
         }
         free_slots = pick_random_into(available_players, team_slots[class_name], free_slots);
         if (free_slots <= 0) continue;

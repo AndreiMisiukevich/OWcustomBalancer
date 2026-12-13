@@ -10,6 +10,7 @@ export interface Player {
   playtime_by_class: Record<string, number>;
   level: number;
   classes: string[];
+  flex?: boolean;
   top_heroes: TopHero[];
   last_updated: Date;
   private_profile: boolean;

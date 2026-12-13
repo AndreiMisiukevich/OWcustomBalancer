@@ -40,7 +40,7 @@ export function export_lobby(format: string) {
     export_str += "BattleTag,Name,Level,Tank SR,DPS SR,Support SR,Main class,Main hero,Last updated,Private profile\n";
     for (const p of lobby) {
       const player_id = p.id.trim().replace("-", "#");
-      const main_class = p.classes[0] !== undefined ? p.classes[0] : "";
+      const main_class = p.flex ? "flex" : p.classes[0] ?? "";
       const main_hero = p.top_heroes[0] !== undefined ? p.top_heroes[0].hero : "";
       const last_updated = p.last_updated.toISOString();
       const sr_tank = is_undefined(p.sr_by_class["tank"], 0);
@@ -78,7 +78,7 @@ export function export_teams(
               let player_str = class_name + "\t";
               if (include_sr) player_str += get_player_sr(player, class_name) + "\t";
               player_str += player.display_name + "\t";
-              if (include_classes) player_str += player.classes.join("/");
+              if (include_classes) player_str += player.flex ? "flex" : player.classes.join("/");
               setup_str += player_str + "\n";
             }
           }
@@ -94,7 +94,7 @@ export function export_teams(
             let player_str = "";
             if (include_sr) player_str += get_player_sr(player, S.Settings.sr_calc_method) + "\t";
             player_str += player.display_name;
-            if (include_classes) player_str += "\t" + player.classes.join("/");
+            if (include_classes) player_str += "\t" + (player.flex ? "flex" : player.classes.join("/"));
             setup_str += player_str + "\n";
           }
           setup_str += "\n";
@@ -196,13 +196,15 @@ export function export_teams_html(
           if (include_classes) {
             setup_str += "<td style='text-align: left; border-bottom: 1px solid gray; border-right: 1px solid gray; white-space: nowrap;'>";
             if (p < team_length) {
-              if (player!.classes[0] != undefined) {
+              if (player!.flex) {
+                setup_str += "Flex";
+              } else if (player!.classes[0] != undefined) {
                 const class_name = player!.classes[0];
                 setup_str += draw_icons
                   ? "<img style='filter: opacity(60%);' src='" + icon_datauri.classes[class_name] + "'/>"
                   : class_short(class_name);
               }
-              if (player!.classes[1] != undefined) {
+              if (!player!.flex && player!.classes[1] != undefined) {
                 const class_name = player!.classes[1];
                 setup_str += draw_icons
                   ? "<img style='height: 15px; width: auto; filter: opacity(40%);' src='" + icon_datauri.classes[class_name] + "'/>"
@@ -380,6 +382,7 @@ export function sanitize_player_struct(player_struct: any, saved_format: number)
   if (typeof player_struct.sr_by_class !== "object" || player_struct.sr_by_class === null) player_struct.sr_by_class = {};
   if (typeof player_struct.playtime_by_class !== "object" || player_struct.playtime_by_class === null) player_struct.playtime_by_class = {};
   if (!Array.isArray(player_struct.classes)) player_struct.classes = [];
+  if (player_struct.flex !== true) delete player_struct.flex;
   player_struct.classes = player_struct.classes.filter((c: unknown, i: number, arr: unknown[]) => (class_names as readonly unknown[]).includes(c) && arr.indexOf(c) == i);
   if (typeof player_struct.display_name !== "string") player_struct.display_name = format_player_name(String(player_struct.id));
   if (typeof player_struct.level !== "number") player_struct.level = Number(player_struct.level) || 0;

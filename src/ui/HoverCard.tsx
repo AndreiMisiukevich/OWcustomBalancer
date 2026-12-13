@@ -2,8 +2,8 @@ import { displayDate, heroLabel, msg, rankLabel, roleLabel } from "./i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { is_undefined } from "../logic/common";
-import { hero_classes } from "../logic/defines";
+import { get_player_sr } from "../logic/common";
+import { class_names, hero_classes } from "../logic/defines";
 import { S } from "../logic/state";
 import { offrole_history } from "../logic/offrole";
 import type { Player } from "../logic/types";
@@ -83,17 +83,18 @@ export function HoverCard({ hidden }: { hidden: boolean }) {
           </div>
           <div className="mt-0.5 text-[12px] text-muted">{p.id.replace("-", "#")}</div>
           <div className="mt-2.5 flex flex-col gap-1.5">
-            {p.classes.length == 0 && <div className="text-[13px] text-muted">{msg("No roles selected")}</div>}
-            {p.classes.map((c, i) => {
-              const sr = is_undefined(p.sr_by_class[c], 0);
+            {p.flex && <div className="text-[13px] text-[#d6c6ff]">{msg("Flex · any role")}</div>}
+            {!p.flex && p.classes.length == 0 && <div className="text-[13px] text-muted">{msg("No roles selected")}</div>}
+            {(p.flex ? class_names : p.classes).map((c, i) => {
+              const sr = get_player_sr(p, c);
               return (
                 <div key={c} className="flex items-center gap-2">
                   <RoleIcon role={c} size={16} />
                   <span className="w-[82px] shrink-0 font-display text-[14px] font-bold uppercase tracking-wide">{roleLabel(c)}</span>
                   <RankBadge sr={sr} size={22} />
                   <span className="whitespace-nowrap text-[13px]">{rankLabel(sr)}</span>
-                  <span className="sr-num ml-auto text-[13px] text-muted">{sr}</span>
-                  {i == 0 && <span className="chip !h-4 !px-1.5 !text-[10px]">{msg("MAIN")}</span>}
+                  <span className="sr-num ml-auto text-[13px] text-muted">{p.flex && sr > 0 && !p.sr_by_class[c] && "≈"}{sr}</span>
+                  {!p.flex && i == 0 && <span className="chip !h-4 !px-1.5 !text-[10px]">{msg("MAIN")}</span>}
                 </div>
               );
             })}

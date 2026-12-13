@@ -113,7 +113,7 @@ export function find_player_by_id(player_id: string): Player | undefined {
 
 export function find_team_with_free_slot(player: Player): Player[] | undefined {
   if (is_role_lock_enabled()) {
-    for (const class_name of player.classes) {
+    for (const class_name of player.flex ? class_names : player.classes) {
       for (const team_slots of [S.team1_slots, S.team2_slots]) {
         if (team_slots[class_name].length < S.Settings.slots_count[class_name]) return team_slots[class_name];
       }
@@ -194,6 +194,21 @@ export function get_player_role(team_slots: TeamSlots, player: Player): string |
 }
 
 export function get_player_sr(player_struct: Player, method = "main"): number {
+  if (player_struct.flex) {
+    // Flex has no main. For an unrated slot use only the player's known ranks.
+    const rated = class_names.filter((role) => player_struct.sr_by_class[role] > 0);
+    if (!rated.length) return 0;
+    if (rated.some((role) => role === method)) return Number(player_struct.sr_by_class[method]);
+    if (method === "max") return Math.max(...rated.map((role) => player_struct.sr_by_class[role]));
+    const weighted = method === "weighted" && rated.some((role) => player_struct.playtime_by_class[role] > 0);
+    let total = 0, weight = 0;
+    for (const role of rated) {
+      const w = weighted ? Number(player_struct.playtime_by_class[role]) || 0 : 1;
+      total += player_struct.sr_by_class[role] * w;
+      weight += w;
+    }
+    return Math.round(total / weight);
+  }
   if ((class_names as readonly string[]).indexOf(method) != -1) {
     if (player_struct.sr_by_class[method] !== undefined) {
       return player_struct.classes.indexOf(method) != -1 ? player_struct.sr_by_class[method] : 0;
@@ -298,6 +313,7 @@ export function sort_players(team: Player[], sort_field = "sr", order_asc = fals
 
   if (sort_field == "class") {
     team.sort(function (player1, player2) {
+      if (player1.flex || player2.flex) return order * (Number(!!player1.flex) - Number(!!player2.flex));
       let val1 = 0;
       for (let i = 0; i < player1.classes.length; i++) {
         const weight = class_names.length - i - 1;
