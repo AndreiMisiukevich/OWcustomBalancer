@@ -9,6 +9,8 @@ import { IconCheck, IconDownload, IconScale, IconShuffle, IconLock } from "./ico
 import { openDialog, ui } from "./store";
 import { AnimatedNumber } from "./Team";
 import { Tip } from "./Tip";
+import { Arcade } from "./arcade/Arcade";
+import { arcadeEnabled } from "./arcade/scenes";
 
 export function Toggle({ checked, onChange, label, id }: { checked: boolean; onChange: (v: boolean) => void; label: string; id?: string }) {
   return (
@@ -38,12 +40,15 @@ export function Core() {
   const count = (flat: typeof S.team1, slots: typeof S.team1_slots) => (S.role_lock_enabled ? Object.values(slots).reduce((a, x) => a + x.length, 0) : flat.length);
   const complete = size > 0 && count(S.team1, S.team1_slots) >= size && count(S.team2, S.team2_slots) >= size;
   const gap = Math.abs(delta);
+  const arcade = arcadeEnabled();
+  const perfect = arcade && complete && sr1 > 0 && gap === 0;
   const recent = recent_matches().length;
   const quality = !complete ? { text: msg("Teams not full"), color: "text-muted" } : gap <= 50 ? { text: msg("Even"), color: "text-ok" } : gap <= 150 ? { text: msg("Nearly even"), color: "text-brand-2" } : { text: msg("Uneven"), color: "text-danger" };
 
   return (
-    <div className="flex flex-col items-center gap-5 py-2">
-      <div className="vs-emblem relative hidden place-items-center lg:grid" onPointerMove={moveVs}>
+    <div className="relative flex flex-col items-center gap-5 py-2">
+      {arcade && <Arcade perfect={perfect} />}
+      <div className="vs-emblem relative place-items-center lg:grid" onPointerMove={moveVs}>
         <svg width="120" height="120" viewBox="0 0 120 120" className="absolute" aria-hidden="true">
           <circle
             key={ui.balancePulse}
@@ -67,13 +72,13 @@ export function Core() {
           {ui.balancePulse > 0 && ui.balanceStamp && (
             <motion.div
               key={ui.balancePulse}
-              className="stamp pointer-events-none absolute -top-9 left-1/2 z-10"
+              className={"stamp pointer-events-none absolute -top-9 left-1/2 z-10" + (perfect ? " stamp-perfect" : "")}
               initial={{ opacity: 0, scale: 1.6, x: "-50%", rotate: -8 }}
               animate={{ opacity: 1, scale: 1, x: "-50%", rotate: -4 }}
               exit={{ opacity: 0, y: -6, x: "-50%", transition: { duration: 0.3 } }}
               transition={{ type: "spring", stiffness: 420, damping: 16 }}
             >
-              {msg("Balanced")}
+              {perfect ? msg("Perfect balance") : msg("Balanced")}
             </motion.div>
           )}
         </AnimatePresence>

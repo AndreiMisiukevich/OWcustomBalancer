@@ -10,6 +10,7 @@ import { hoverEnd, hoverStart } from "./HoverCard";
 import { IconBroadcast, IconCheck, IconPin, RankBadge, RoleIcon, ROLE_COLORS } from "./icons";
 import { openDialog, ui } from "./store";
 import { is_offrole, offrole_history } from "../logic/offrole";
+import { isAnak } from "./arcade/scenes";
 
 interface CardProps {
   player: Player;
@@ -29,7 +30,6 @@ export function cardRoleStyle(player: Player, slotClass?: string) {
 export function CardBody({ player, srMethod, slotClass, compact }: CardProps) {
   const sr = get_player_sr(player, slotClass ?? srMethod);
   const estimated = player.flex && slotClass && sr > 0 && !player.sr_by_class[slotClass];
-  const nickname = player.display_name.trim() || player.id.replace(/[-#]\d+$/, "");
   const checked = !slotClass && S.checkin_list.has(player.id);
   const pinned = S.pinned_players.has(player.id);
   const off = is_offrole(player, slotClass);
@@ -45,7 +45,7 @@ export function CardBody({ player, srMethod, slotClass, compact }: CardProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="pname">{player.display_name || player.id}</span>
-          {nickname.toLowerCase() === "anak" && (
+          {isAnak(player) && (
             <span className="inline-flex shrink-0 text-[#cfb5e5]" role="img" aria-label={msg("Streamer")} title={msg("Streamer")}>
               <IconBroadcast size={14} />
             </span>
