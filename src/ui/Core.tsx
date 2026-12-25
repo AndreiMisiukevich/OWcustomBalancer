@@ -123,9 +123,15 @@ export function Core() {
             </button>
           </Tip>
           <div className="mt-1 flex items-center justify-center gap-2 text-[12px] text-muted">
-            <span>
-              {matchesIn24h(recent)}
-            </span>
+            {recent > 0 ? (
+              <Tip label={msg("Show recorded matches and delete a wrong one")} side="bottom">
+                <button className="underline decoration-dotted underline-offset-2 hover:text-text" onClick={() => openDialog({ kind: "matches" })}>
+                  {matchesIn24h(recent)}
+                </button>
+              </Tip>
+            ) : (
+              <span>{matchesIn24h(recent)}</span>
+            )}
             {ui.lastRecordAt > 0 && recent > 0 && (
               <button className="underline decoration-dotted underline-offset-2 hover:text-text" onClick={undoRecordedMatch}>
                 {msg("Undo")}

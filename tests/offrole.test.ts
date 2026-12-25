@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { bootNewApp } from "./state";
 import * as A from "../src/logic/actions";
+import { deleteRecordedMatch, recordMatch } from "../src/ui/controller";
+import { ui } from "../src/ui/store";
 import { S } from "../src/logic/state";
-import { load_offrole, OFFROLE_WINDOW_MS, offrole_history, record_match, recent_matches, undo_last_match } from "../src/logic/offrole";
+import { load_offrole, OFFROLE_WINDOW_MS, offrole_history, record_match, recent_matches, remove_match, undo_last_match } from "../src/logic/offrole";
 
 const p = (id: string, classes: string[]) => ({ id, display_name: id, classes, sr_by_class: Object.fromEntries(classes.map((c) => [c, 2500])) });
 
@@ -51,6 +53,30 @@ describe("off-role tracking", () => {
     record_match(2000);
     expect(undo_last_match(2000)).toBe(true);
     expect(offrole_history(2000)).toEqual({ "A-1": 1, "E-1": 1 });
+  });
+
+  it("removes only the chosen match and keeps the rest after a reload", () => {
+    const mem = bootTeams();
+    const now = Date.now();
+    record_match(now - 2000);
+    mem.setItem("owcgb_offrole_matches", JSON.stringify([{ at: now - 3000, off: ["J-1"] }, ...S.offrole_matches, { at: now - 1000, off: ["B-1"] }]));
+    load_offrole(now);
+    remove_match(recent_matches(now)[1]);
+    expect(offrole_history(now)).toEqual({ "J-1": 1, "B-1": 1 });
+    load_offrole(now);
+    expect(recent_matches(now)).toEqual([{ at: now - 3000, off: ["J-1"] }, { at: now - 1000, off: ["B-1"] }]);
+  });
+
+  it("offers Undo only while the newest recorded match is still there", () => {
+    bootTeams();
+    recordMatch();
+    recordMatch();
+    deleteRecordedMatch(recent_matches()[0]);
+    expect(ui.lastRecordAt).toBeGreaterThan(0);
+    recordMatch();
+    deleteRecordedMatch(recent_matches()[1]);
+    expect(recent_matches()).toHaveLength(1);
+    expect(ui.lastRecordAt).toBe(0);
   });
 
   it("refuses to record without role lock or with open slots", () => {
