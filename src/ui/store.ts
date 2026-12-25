@@ -12,6 +12,7 @@ export type DialogState =
   | { kind: "statsUpdate"; scope: "all" | "active" }
   | { kind: "statsLog" }
   | { kind: "checkin" }
+  | { kind: "matches" }
   | { kind: "info" }
   | { kind: "confirm"; title: string; message: string; confirmLabel: string; danger?: boolean; onConfirm: () => void };
 

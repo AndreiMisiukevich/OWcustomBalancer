@@ -2,7 +2,7 @@ import { errorLabel, msg } from "./i18n";
 import * as A from "../logic/actions";
 import { find_player_by_id, format_player_name, get_player_sr } from "../logic/common";
 import { save_players_list } from "../logic/importExport";
-import { record_match, undo_last_match } from "../logic/offrole";
+import { recent_matches, record_match, remove_match, undo_last_match, type OffroleMatch } from "../logic/offrole";
 import { StatsUpdater, StatsUpdaterState } from "../logic/statsUpdater";
 import type { Player } from "../logic/types";
 import { closeDialog, confirmAction, highlight, openDialog, rerender, toast, ui } from "./store";
@@ -259,6 +259,13 @@ export function undoRecordedMatch() {
   if (undo_last_match()) toast(msg("Last recorded match removed"), "info");
   ui.lastRecordAt = 0;
   rerender();
+}
+
+export function deleteRecordedMatch(match: OffroleMatch) {
+  // Undo only covers the newest match; without it Undo would hit an older one.
+  if (match === recent_matches().at(-1)) ui.lastRecordAt = 0;
+  remove_match(match);
+  toast(msg("Recorded match deleted"), "info");
 }
 
 export function moveByDoubleClick(id: string) {

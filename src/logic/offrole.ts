@@ -70,6 +70,11 @@ export function undo_last_match(now = Date.now()) {
   return true;
 }
 
+export function remove_match(match: OffroleMatch) {
+  S.offrole_matches = S.offrole_matches.filter((m) => m !== match);
+  save();
+}
+
 export function reset_offrole() {
   S.offrole_matches = [];
   save();

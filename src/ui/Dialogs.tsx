@@ -2,14 +2,14 @@ import { currentLanguage, displayDate, errorLabel, matchesIn24h, msg, roleLabel,
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as A from "../logic/actions";
-import { format_player_id, get_default_settings, round_to } from "../logic/common";
+import { find_player_by_id, format_player_id, get_default_settings, round_to } from "../logic/common";
 import { class_names, ow_ranks, rank_division, rank_tier, sr_from_rank, SR_MAX } from "../logic/defines";
 import { heroName, heroRole } from "./HoverCard";
 import { export_lobby, export_teams } from "../logic/importExport";
 import { S } from "../logic/state";
 import type { Player, SettingsShape } from "../logic/types";
-import { cancelBalance, clearStatsLog, dismissBalance, updatePlayerNow } from "./controller";
-import { IconArrowDown, IconArrowUp, IconCopy, IconDownload, IconEdit, IconExternal, IconLock, IconRefresh, IconX, RankBadge, RoleIcon } from "./icons";
+import { cancelBalance, clearStatsLog, deleteRecordedMatch, dismissBalance, updatePlayerNow } from "./controller";
+import { IconArrowDown, IconArrowUp, IconCopy, IconDownload, IconEdit, IconExternal, IconLock, IconRefresh, IconTrash, IconX, RankBadge, RoleIcon } from "./icons";
 import { Field, Modal, Seg } from "./Modal";
 import { Toggle } from "./Core";
 import { prepareIconDataUris } from "./iconRaster";
@@ -884,6 +884,46 @@ function CheckinDialog() {
   );
 }
 
+function MatchesDialog() {
+  const matches = recent_matches().reverse();
+  return (
+    <Modal
+      title={msg("Matches")}
+      subtitle={matchesIn24h(matches.length)}
+      onClose={closeDialog}
+      width={520}
+      footer={
+        <button className="btn btn-primary" onClick={closeDialog}>
+          {msg("Done")}
+        </button>
+      }
+    >
+      {matches.length == 0 ? (
+        <div className="p-6 text-center text-[14px] text-muted">{msg("No recorded matches.")}</div>
+      ) : (
+        <ul className="border border-line">
+          {matches.map((m) => {
+            const time = displayDate(new Date(m.at));
+            return (
+              <li key={m.at} className="flex items-center gap-3 border-b border-line/50 px-3 py-2 last:border-b-0">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12px] text-muted">{time}</div>
+                  <div className="text-[14px] wrap-anywhere">
+                    {m.off.length ? msg("Off-role: {names}", { names: m.off.map((id) => find_player_by_id(id)?.display_name || id).join(", ") }) : msg("Everyone was on their main role")}
+                  </div>
+                </div>
+                <button className="icon-btn shrink-0 hover:!text-danger" aria-label={msg("Delete match from {time}", { time })} onClick={() => deleteRecordedMatch(m)}>
+                  <IconTrash size={17} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
 function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm }: { title: string; message: string; confirmLabel: string; danger?: boolean; onConfirm: () => void }) {
   return (
     <Modal
@@ -1147,6 +1187,7 @@ export function Dialogs() {
       {d.kind == "statsUpdate" && <StatsUpdateDialog key="statsUpdate" scope={d.scope} />}
       {d.kind == "statsLog" && <StatsLogDialog key="statsLog" />}
       {d.kind == "checkin" && <CheckinDialog key="checkin" />}
+      {d.kind == "matches" && <MatchesDialog key="matches" />}
       {d.kind == "confirm" && <ConfirmDialog key="confirm" {...d} />}
       {d.kind == "info" && <InfoDialog key="info" />}
     </AnimatePresence>
