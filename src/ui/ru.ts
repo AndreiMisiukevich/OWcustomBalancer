@@ -27,8 +27,6 @@ export const ru = {
   "Nearly even": "Почти поровну",
   "Uneven": "Заметная разница",
   "Balanced": "Готово",
-  "Perfect balance": "Идеальный баланс",
-  "Arcade animations": "Аркадные анимации",
   "SR gap": "Разница в SR",
   "Role lock": "По ролям",
   "Find the most even split. Click again for another variant.": "Подобрать равные составы. Нажмите ещё раз, чтобы получить другой вариант.",
