@@ -12,7 +12,6 @@ import { cancelBalance, clearStatsLog, dismissBalance, updatePlayerNow } from ".
 import { IconArrowDown, IconArrowUp, IconCopy, IconDownload, IconEdit, IconExternal, IconLock, IconRefresh, IconX, RankBadge, RoleIcon } from "./icons";
 import { Field, Modal, Seg } from "./Modal";
 import { Toggle } from "./Core";
-import { arcadeEnabled, saveArcade } from "./arcade/scenes";
 import { prepareIconDataUris } from "./iconRaster";
 import { useVirtualRows } from "./useVirtualRows";
 import { recent_matches, reset_offrole } from "../logic/offrole";
@@ -509,7 +508,6 @@ function EditPlayerDialog({ player, nonce }: { player: Player; nonce: number }) 
 
 function SettingsDialog() {
   const [language, setLanguage] = useState<Language>(currentLanguage);
-  const [arcade, setArcade] = useState(arcadeEnabled);
   const [form, setForm] = useState<SettingsShape>(() => JSON.parse(JSON.stringify(S.Settings)));
   const set = <K extends keyof SettingsShape>(k: K, v: SettingsShape[K]) => setForm((f) => ({ ...f, [k]: v }));
   const teamSize = Object.values(form.slots_count).reduce((a, b) => a + Number(b), 0);
@@ -523,7 +521,6 @@ function SettingsDialog() {
     if (problems.length) return;
     if (JSON.stringify(form) !== JSON.stringify(S.Settings)) A.apply_settings(form);
     if (language !== currentLanguage()) saveLanguage(language);
-    if (arcade !== arcadeEnabled()) saveArcade(arcade);
     closeDialog();
   };
   return (
@@ -533,7 +530,7 @@ function SettingsDialog() {
       width={820}
       footer={
         <>
-          <button className="btn btn-ghost mr-auto" onClick={() => { setForm(get_default_settings()); setLanguage("en"); setArcade(true); }}>
+          <button className="btn btn-ghost mr-auto" onClick={() => { setForm(get_default_settings()); setLanguage("en"); }}>
             {msg("Restore defaults")}
           </button>
           <button className="btn btn-ghost" onClick={closeDialog}>
@@ -547,14 +544,8 @@ function SettingsDialog() {
       }
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-        <div className="flex items-center gap-3">
-          <span className="hud-label">Language / Язык</span>
-          <Seg label="Language / Язык" value={language} onChange={setLanguage} options={[["en", "English"], ["ru", "Русский"]]} />
-        </div>
-        <label className="flex items-center gap-3">
-          <span className="hud-label">{msg("Arcade animations")}</span>
-          <Toggle label={msg("Arcade animations")} checked={arcade} onChange={setArcade} />
-        </label>
+        <span className="hud-label">Language / Язык</span>
+        <Seg label="Language / Язык" value={language} onChange={setLanguage} options={[["en", "English"], ["ru", "Русский"]]} />
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <section className="flex flex-col gap-4">
