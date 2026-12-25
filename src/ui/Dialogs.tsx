@@ -912,7 +912,8 @@ function MatchesDialog() {
                     {m.off.length ? msg("Off-role: {names}", { names: m.off.map((id) => find_player_by_id(id)?.display_name || id).join(", ") }) : msg("Everyone was on their main role")}
                   </div>
                 </div>
-                <button className="icon-btn shrink-0 hover:!text-danger" aria-label={msg("Delete match from {time}", { time })} onClick={() => deleteRecordedMatch(m)}>
+                {/* The next row slides under the cursor, so the second click of a double-click must not delete it too. */}
+                <button className="icon-btn shrink-0 hover:!text-danger" aria-label={msg("Delete match from {time}", { time })} onClick={(e) => e.detail < 2 && deleteRecordedMatch(m)}>
                   <IconTrash size={17} />
                 </button>
               </li>
